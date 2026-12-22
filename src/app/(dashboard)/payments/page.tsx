@@ -19,6 +19,7 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
+import { escapeHtml } from "@/lib/receiptPrinter";
 
 interface Student {
   id: number;
@@ -417,10 +418,11 @@ export default function PaymentsPage() {
     if (!el || !foundStudent) return;
     const printWin = window.open("", "_blank");
     if (!printWin) return;
+    printWin.opener = null;
     printWin.document.write(`
       <html>
         <head>
-          <title>Kwitansi Bukti Pembayaran Resmi - ${foundStudent.name}</title>
+          <title>Kwitansi Bukti Pembayaran Resmi - ${escapeHtml(foundStudent.name)}</title>
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
             @page { size: auto; margin: 10mm; }
@@ -562,6 +564,7 @@ export default function PaymentsPage() {
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
+    printWindow.opener = null;
 
     // Render 4 receipt slots on A4 page
     const slotsHtml = Array.from({ length: 4 }).map((_, slotIdx) => {
@@ -577,32 +580,47 @@ export default function PaymentsPage() {
       }
 
       const itemTx = itemInv.transactions && itemInv.transactions.length > 0 ? itemInv.transactions[itemInv.transactions.length - 1] : null;
-      const itemAmountText = formatRupiah(itemInv.amount);
-      const itemTerbilang = terbilangFunc(itemInv.amount) ? terbilangFunc(itemInv.amount) + " Rupiah" : "Nol Rupiah";
+      const itemAmountText = escapeHtml(formatRupiah(itemInv.amount));
+      const itemTerbilang = escapeHtml(
+        terbilangFunc(itemInv.amount) ? terbilangFunc(itemInv.amount) + " Rupiah" : "Nol Rupiah"
+      );
       const isOnline = itemTx?.paymentMethod === "MIDTRANS" || Boolean(itemInv.midtransOrderId) || (itemTx?.description && itemTx.description.toLowerCase().includes("online"));
-      const itemMethod = isOnline
-        ? "PORTAL ONLINE (PAKASIR)"
-        : itemTx?.paymentMethod === "TRANSFER"
-        ? "TRANSFER BANK"
-        : "TUNAI LOKET";
-      const itemDateStr = itemTx?.date
-        ? new Date(itemTx.date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-        : dateStr.split(" pukul ")[0];
+      const itemMethod = escapeHtml(
+        isOnline
+          ? "PORTAL ONLINE (PAKASIR)"
+          : itemTx?.paymentMethod === "TRANSFER"
+          ? "TRANSFER BANK"
+          : "TUNAI LOKET"
+      );
+      const itemDateStr = escapeHtml(
+        itemTx?.date
+          ? new Date(itemTx.date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+          : dateStr.split(" pukul ")[0]
+      );
 
-      const periodDesc = itemInv.invoiceType === "SPP" || itemInv.invoiceType === "FULLDAY"
-        ? `${getInvoiceTypeName(itemInv.invoiceType)} - Bulan ${MONTHS.find((m) => m.value === itemInv.month)?.name} ${itemInv.year}`
-        : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`;
+      const periodDesc = escapeHtml(
+        itemInv.invoiceType === "SPP" || itemInv.invoiceType === "FULLDAY"
+          ? `${getInvoiceTypeName(itemInv.invoiceType)} - Bulan ${MONTHS.find((m) => m.value === itemInv.month)?.name} ${itemInv.year}`
+          : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`
+      );
+      const safeInvId = escapeHtml(itemInv.id || "NEW");
+      const safeStudentNumber = escapeHtml(foundStudent.studentNumber);
+      const safeParentName = escapeHtml(foundStudent.parent?.name || "Wali Murid");
+      const safeStudentName = escapeHtml(foundStudent.name);
+      const safeClassName = escapeHtml(foundStudent.className);
+      const safeUnitName = escapeHtml(SCHOOL_UNITS.find((u) => u.id === foundStudent.schoolUnitId)?.name || "SD");
+      const safeCashierName = escapeHtml(user?.name || "Admin Kasir");
 
       return `
         <div class="receipt-slot">
-          <div class="stamp">LUNAS</div>
+          <div class="stamp">${itemInv.status === "PAID" ? "LUNAS" : "BELUM LUNAS"}</div>
           <div class="header">
             <div>
               <div class="school-title">Yayasan Al Uswah Terpadu</div>
               <div class="school-sub">SIKUAT Keuangan Sekolah</div>
             </div>
             <div style="text-align: right;">
-              <div class="kw-no">KW-${itemInv.id || 'NEW'}-${foundStudent.studentNumber}</div>
+              <div class="kw-no">KW-${safeInvId}-${safeStudentNumber}</div>
               <div class="kw-date">${itemDateStr}</div>
             </div>
           </div>
@@ -611,17 +629,17 @@ export default function PaymentsPage() {
 
           <div class="row-data">
             <div class="label">Telah Diterima Dari</div>
-            <div class="value" style="font-weight: 700;">${foundStudent.parent.name} (Wali ${foundStudent.name})</div>
+            <div class="value" style="font-weight: 700;">${safeParentName} (Wali ${safeStudentName})</div>
           </div>
 
           <div class="row-data">
             <div class="label">Nama Siswa / NIS</div>
-            <div class="value" style="font-weight: 600;">${foundStudent.name} (NIS: ${foundStudent.studentNumber})</div>
+            <div class="value" style="font-weight: 600;">${safeStudentName} (NIS: ${safeStudentNumber})</div>
           </div>
 
           <div class="row-data">
             <div class="label">Kelas / Unit</div>
-            <div class="value">Kelas ${foundStudent.className} / Unit ${SCHOOL_UNITS.find(u => u.id === foundStudent.schoolUnitId)?.name || 'SD'}</div>
+            <div class="value">Kelas ${safeClassName} / Unit ${safeUnitName}</div>
           </div>
 
           <div class="row-data">
@@ -648,11 +666,11 @@ export default function PaymentsPage() {
           <div class="footer-receipt">
             <div class="signature">
               <div class="sig-title">Pembayar</div>
-              <div class="sig-name">${foundStudent.parent.name}</div>
+              <div class="sig-name">${safeParentName}</div>
             </div>
             <div class="signature">
               <div class="sig-title">Petugas Kasir</div>
-              <div class="sig-name">${user?.name || "Admin Kasir"}</div>
+              <div class="sig-name">${safeCashierName}</div>
             </div>
           </div>
         </div>
@@ -662,7 +680,7 @@ export default function PaymentsPage() {
     printWindow.document.write(`
       <html>
         <head>
-          <title>Kwitansi Pembayaran A4 (4-in-1) - ${foundStudent.name}</title>
+          <title>Kwitansi Pembayaran A4 (4-in-1) - ${escapeHtml(foundStudent.name)}</title>
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;850&display=swap');
             @page {

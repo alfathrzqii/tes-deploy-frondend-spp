@@ -20,6 +20,7 @@ import {
   Printer,
   X
 } from "lucide-react";
+import { escapeHtml } from "@/lib/receiptPrinter";
 
 interface Invoice {
   id: number;
@@ -276,6 +277,7 @@ export default function InvoicesPage() {
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
+    printWindow.opener = null;
 
     const slotsHtml = Array.from({ length: 4 }).map((_, slotIdx) => {
       const itemInv = selectedFourInvoices[slotIdx];
@@ -290,17 +292,33 @@ export default function InvoicesPage() {
       }
 
       const itemTx = itemInv.transactions && itemInv.transactions.length > 0 ? itemInv.transactions[0] : null;
-      const itemAmountText = formatRupiah(itemInv.amount);
-      const itemTerbilang = terbilangFunc(itemInv.amount) ? terbilangFunc(itemInv.amount) + " Rupiah" : "Nol Rupiah";
+      const itemAmountText = escapeHtml(formatRupiah(itemInv.amount));
+      const itemTerbilang = escapeHtml(
+        terbilangFunc(itemInv.amount) ? terbilangFunc(itemInv.amount) + " Rupiah" : "Nol Rupiah"
+      );
       const isOnline = itemTx?.paymentMethod === "MIDTRANS" || (itemTx?.description && itemTx.description.toLowerCase().includes("online")) || Boolean((itemInv as any).midtransOrderId);
-      const itemMethod = isOnline ? "PORTAL ONLINE (PAKASIR)" : itemTx?.paymentMethod === "TRANSFER" ? "TRANSFER BANK" : "TUNAI LOKET";
-      const itemDateStr = itemTx?.date
-        ? new Date(itemTx.date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-        : "-";
+      const itemMethod = escapeHtml(
+        isOnline ? "PORTAL ONLINE (PAKASIR)" : itemTx?.paymentMethod === "TRANSFER" ? "TRANSFER BANK" : "TUNAI LOKET"
+      );
+      const itemDateStr = escapeHtml(
+        itemTx?.date
+          ? new Date(itemTx.date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+          : "-"
+      );
 
-      const periodDesc = itemInv.invoiceType === "SPP" || itemInv.invoiceType === "FULLDAY"
-        ? `${getInvoiceTypeName(itemInv.invoiceType)} - Bulan ${MONTHS.find((m) => m.value === itemInv.month)?.name} ${itemInv.year}`
-        : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`;
+      const periodDesc = escapeHtml(
+        itemInv.invoiceType === "SPP" || itemInv.invoiceType === "FULLDAY"
+          ? `${getInvoiceTypeName(itemInv.invoiceType)} - Bulan ${MONTHS.find((m) => m.value === itemInv.month)?.name} ${itemInv.year}`
+          : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`
+      );
+      const safeInvId = escapeHtml(itemInv.id);
+      const safeStudentNumber = escapeHtml(itemInv.student.studentNumber);
+      const safeStudentName = escapeHtml(itemInv.student.name);
+      const safeParentName = escapeHtml(itemInv.student.parent?.name || "Wali Siswa");
+      const safeParentSignName = escapeHtml(itemInv.student.parent?.name || "Wali Murid");
+      const safeClassName = escapeHtml(itemInv.student.className);
+      const safeUnitName = escapeHtml(getUnitName(itemInv.student.schoolUnitId));
+      const safeCashierName = escapeHtml(user?.name || "Admin Kasir");
 
       return `
         <div class="receipt-slot">
@@ -311,7 +329,7 @@ export default function InvoicesPage() {
               <div class="school-sub">SIKUAT Keuangan Sekolah</div>
             </div>
             <div style="text-align: right;">
-              <div class="kw-no">KW-${itemInv.id}-${itemInv.student.studentNumber}</div>
+              <div class="kw-no">KW-${safeInvId}-${safeStudentNumber}</div>
               <div class="kw-date">${itemDateStr}</div>
             </div>
           </div>
@@ -320,17 +338,17 @@ export default function InvoicesPage() {
 
           <div class="row-data">
             <div class="label">Telah Diterima Dari</div>
-            <div class="value" style="font-weight: 700;">${itemInv.student.parent?.name || "Wali Siswa"} (Wali ${itemInv.student.name})</div>
+            <div class="value" style="font-weight: 700;">${safeParentName} (Wali ${safeStudentName})</div>
           </div>
 
           <div class="row-data">
             <div class="label">Nama Siswa / NIS</div>
-            <div class="value" style="font-weight: 600;">${itemInv.student.name} (NIS: ${itemInv.student.studentNumber})</div>
+            <div class="value" style="font-weight: 600;">${safeStudentName} (NIS: ${safeStudentNumber})</div>
           </div>
 
           <div class="row-data">
             <div class="label">Kelas / Unit</div>
-            <div class="value">Kelas ${itemInv.student.className} / Unit ${getUnitName(itemInv.student.schoolUnitId)}</div>
+            <div class="value">Kelas ${safeClassName} / Unit ${safeUnitName}</div>
           </div>
 
           <div class="row-data">
@@ -357,21 +375,23 @@ export default function InvoicesPage() {
           <div class="footer-receipt">
             <div class="signature">
               <div class="sig-title">Pembayar</div>
-              <div class="sig-name">${itemInv.student.parent?.name || "Wali Murid"}</div>
+              <div class="sig-name">${safeParentSignName}</div>
             </div>
             <div class="signature">
               <div class="sig-title">Petugas Kasir</div>
-              <div class="sig-name">${user?.name || "Admin Kasir"}</div>
+              <div class="sig-name">${safeCashierName}</div>
             </div>
           </div>
         </div>
       `;
     }).join("");
 
+    const safeTitleStudent = escapeHtml(selectedFourInvoices[0]?.student?.name || modalStudentName || "Siswa");
+
     printWindow.document.write(`
       <html>
         <head>
-          <title>Kwitansi Pembayaran A4 (4-in-1) - ${selectedFourInvoices[0]?.student?.name || modalStudentName || 'Siswa'}</title>
+          <title>Kwitansi Pembayaran A4 (4-in-1) - ${safeTitleStudent}</title>
           <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;850&display=swap');
             @page {
