@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
+import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
 import {
   CreditCard,
   Search,
@@ -948,16 +949,18 @@ export default function PaymentsPage() {
             Formulir pelunasan tagihan SPP bulanan atau biaya sekolah secara tunai kasir maupun verifikasi transfer bank manual.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleSyncPakasir}
-          disabled={syncLoading}
-          className="px-3.5 py-2 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-indigo-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer disabled:opacity-50 self-start sm:self-auto"
-          title="Sinkronkan status transaksi yang sudah berhasil di gateway Pakasir"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${syncLoading ? "animate-spin text-indigo-400" : ""}`} />
-          <span>{syncLoading ? "Menyinkronkan..." : "Sinkronkan Status Pakasir"}</span>
-        </button>
+        {!IS_PAYMENT_GATEWAY_MAINTENANCE && (
+          <button
+            type="button"
+            onClick={handleSyncPakasir}
+            disabled={syncLoading}
+            className="px-3.5 py-2 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-indigo-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+            title="Sinkronkan status transaksi yang sudah berhasil di gateway Pakasir"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncLoading ? "animate-spin text-indigo-400" : ""}`} />
+            <span>{syncLoading ? "Menyinkronkan..." : "Sinkronkan Status Pakasir"}</span>
+          </button>
+        )}
       </div>
 
       {/* Alerts */}

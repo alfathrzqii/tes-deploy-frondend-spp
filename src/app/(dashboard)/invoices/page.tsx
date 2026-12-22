@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
+import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
 import {
   Receipt,
   Search,
@@ -585,15 +586,17 @@ export default function InvoicesPage() {
           </p>
         </div>
         <div className="self-start sm:self-center flex items-center gap-2">
-          <button
-            onClick={handleSyncPakasir}
-            disabled={syncLoading}
-            className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600/20 border border-indigo-500/40 rounded-lg text-indigo-300 hover:text-white hover:bg-indigo-600/40 transition-colors font-semibold cursor-pointer disabled:opacity-50"
-            title="Sinkronkan status transaksi yang sudah berhasil di gateway Pakasir"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncLoading ? "animate-spin text-indigo-400" : ""}`} />
-            <span>{syncLoading ? "Menyinkronkan..." : "Sinkronkan Pakasir"}</span>
-          </button>
+          {!IS_PAYMENT_GATEWAY_MAINTENANCE && (
+            <button
+              onClick={handleSyncPakasir}
+              disabled={syncLoading}
+              className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600/20 border border-indigo-500/40 rounded-lg text-indigo-300 hover:text-white hover:bg-indigo-600/40 transition-colors font-semibold cursor-pointer disabled:opacity-50"
+              title="Sinkronkan status transaksi yang sudah berhasil di gateway Pakasir"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncLoading ? "animate-spin text-indigo-400" : ""}`} />
+              <span>{syncLoading ? "Menyinkronkan..." : "Sinkronkan Pakasir"}</span>
+            </button>
+          )}
           <button
             onClick={fetchInvoices}
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors font-semibold cursor-pointer"
