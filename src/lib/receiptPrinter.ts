@@ -2,6 +2,16 @@
  * Helper cetak kuitansi resmi SIKUAT untuk Wali Murid & Kasir
  */
 
+export function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function terbilang(nilai: number): string {
   const angka = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
   const count = Math.abs(Math.floor(nilai));
@@ -284,6 +294,7 @@ const COMMON_PRINT_CSS = `
 export function printOfficialReceipt(params: SingleReceiptParams): void {
   const printWindow = window.open("", "_blank");
   if (!printWindow) return;
+  printWindow.opener = null;
 
   const dateNow = params.dateStr || new Date().toLocaleDateString("id-ID", {
     day: "numeric",
@@ -293,15 +304,23 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
     minute: "2-digit",
   }) + " WIB";
 
-  const terbilangStr = formatTerbilang(params.amount);
-  const amountStr = formatRupiah(params.amount);
+  const terbilangStr = escapeHtml(formatTerbilang(params.amount));
+  const amountStr = escapeHtml(formatRupiah(params.amount));
+  const safeStudentName = escapeHtml(params.studentName);
+  const safeReceiptNo = escapeHtml(params.receiptNo);
+  const safeDateNow = escapeHtml(dateNow);
+  const safePayerName = escapeHtml(params.payerName || "Wali Murid");
+  const safeStudentNis = escapeHtml(params.studentNis);
+  const safeUnitAndClass = escapeHtml(params.unitAndClass);
+  const safePaymentFor = escapeHtml(params.paymentFor);
+  const safePaymentMethod = escapeHtml(params.paymentMethod);
 
   printWindow.document.write(`
     <!DOCTYPE html>
     <html lang="id">
       <head>
         <meta charset="UTF-8" />
-        <title>Kwitansi Pembayaran Resmi - ${params.studentName} (${params.receiptNo})</title>
+        <title>Kwitansi Pembayaran Resmi - ${safeStudentName} (${safeReceiptNo})</title>
         <style>${COMMON_PRINT_CSS}</style>
       </head>
       <body>
@@ -315,8 +334,8 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
             </div>
             <div class="header-badge-box">
               <div class="badge-lunas">LUNAS / SAH</div>
-              <div class="kw-number">No: ${params.receiptNo}</div>
-              <div class="kw-date">${dateNow}</div>
+              <div class="kw-number">No: ${safeReceiptNo}</div>
+              <div class="kw-date">${safeDateNow}</div>
             </div>
           </div>
 
@@ -330,27 +349,27 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
             <tr>
               <td class="label-col">Telah Diterima Dari</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.payerName || "Wali Murid"}</td>
+              <td class="val-col">${safePayerName}</td>
             </tr>
             <tr>
               <td class="label-col">Nama Siswa / NIS</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.studentName} <span style="color:#6366f1;">(${params.studentNis})</span></td>
+              <td class="val-col">${safeStudentName} <span style="color:#6366f1;">(${safeStudentNis})</span></td>
             </tr>
             <tr>
               <td class="label-col">Unit Sekolah & Kelas</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.unitAndClass}</td>
+              <td class="val-col">${safeUnitAndClass}</td>
             </tr>
             <tr>
               <td class="label-col">Guna Pembayaran</td>
               <td class="colon-col">:</td>
-              <td class="val-col highlight-val">${params.paymentFor}</td>
+              <td class="val-col highlight-val">${safePaymentFor}</td>
             </tr>
             <tr>
               <td class="label-col">Metode Pembayaran</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.paymentMethod}</td>
+              <td class="val-col">${safePaymentMethod}</td>
             </tr>
           </table>
 
@@ -363,7 +382,7 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
           <div class="amount-banner">
             <div>
               <div class="amount-desc">Jumlah Nominal Diterima Lunas</div>
-              <div class="amount-method">Metode: ${params.paymentMethod}</div>
+              <div class="amount-method">Metode: ${safePaymentMethod}</div>
             </div>
             <div class="amount-value">${amountStr}</div>
           </div>
@@ -396,6 +415,7 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
 export function printBatchReceipt(params: BatchReceiptParams): void {
   const printWindow = window.open("", "_blank");
   if (!printWindow) return;
+  printWindow.opener = null;
 
   const dateNow = params.dateStr || new Date().toLocaleDateString("id-ID", {
     day: "numeric",
@@ -405,16 +425,23 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
     minute: "2-digit",
   }) + " WIB";
 
-  const terbilangStr = formatTerbilang(params.totalAmount);
-  const amountStr = formatRupiah(params.totalAmount);
+  const terbilangStr = escapeHtml(formatTerbilang(params.totalAmount));
+  const amountStr = escapeHtml(formatRupiah(params.totalAmount));
+  const safeStudentName = escapeHtml(params.studentName);
+  const safeReceiptNo = escapeHtml(params.receiptNo);
+  const safeDateNow = escapeHtml(dateNow);
+  const safePayerName = escapeHtml(params.payerName || "Wali Murid");
+  const safeStudentNis = escapeHtml(params.studentNis);
+  const safeUnitAndClass = escapeHtml(params.unitAndClass);
+  const safePaymentMethod = escapeHtml(params.paymentMethod);
 
   const itemsRows = params.items
     .map(
       (item, idx) => `
       <tr>
         <td style="width: 30px; text-align: center;">${idx + 1}</td>
-        <td><strong>${item.name}</strong></td>
-        <td style="text-align: right; font-family: monospace; font-weight: 700;">${formatRupiah(item.amount)}</td>
+        <td><strong>${escapeHtml(item.name)}</strong></td>
+        <td style="text-align: right; font-family: monospace; font-weight: 700;">${escapeHtml(formatRupiah(item.amount))}</td>
       </tr>
     `
     )
@@ -425,7 +452,7 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
     <html lang="id">
       <head>
         <meta charset="UTF-8" />
-        <title>Kwitansi Pembayaran Resmi - ${params.studentName} (${params.receiptNo})</title>
+        <title>Kwitansi Pembayaran Resmi - ${safeStudentName} (${safeReceiptNo})</title>
         <style>${COMMON_PRINT_CSS}</style>
       </head>
       <body>
@@ -439,8 +466,8 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
             </div>
             <div class="header-badge-box">
               <div class="badge-lunas">LUNAS / SAH</div>
-              <div class="kw-number">No: ${params.receiptNo}</div>
-              <div class="kw-date">${dateNow}</div>
+              <div class="kw-number">No: ${safeReceiptNo}</div>
+              <div class="kw-date">${safeDateNow}</div>
             </div>
           </div>
 
@@ -454,22 +481,22 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
             <tr>
               <td class="label-col">Telah Diterima Dari</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.payerName || "Wali Murid"}</td>
+              <td class="val-col">${safePayerName}</td>
             </tr>
             <tr>
               <td class="label-col">Nama Siswa / NIS</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.studentName} <span style="color:#6366f1;">(${params.studentNis})</span></td>
+              <td class="val-col">${safeStudentName} <span style="color:#6366f1;">(${safeStudentNis})</span></td>
             </tr>
             <tr>
               <td class="label-col">Unit Sekolah & Kelas</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.unitAndClass}</td>
+              <td class="val-col">${safeUnitAndClass}</td>
             </tr>
             <tr>
               <td class="label-col">Metode Pembayaran</td>
               <td class="colon-col">:</td>
-              <td class="val-col">${params.paymentMethod}</td>
+              <td class="val-col">${safePaymentMethod}</td>
             </tr>
           </table>
 
@@ -501,7 +528,7 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
           <div class="amount-banner">
             <div>
               <div class="amount-desc">Total Nominal Diterima Lunas</div>
-              <div class="amount-method">Metode: ${params.paymentMethod}</div>
+              <div class="amount-method">Metode: ${safePaymentMethod}</div>
             </div>
             <div class="amount-value">${amountStr}</div>
           </div>

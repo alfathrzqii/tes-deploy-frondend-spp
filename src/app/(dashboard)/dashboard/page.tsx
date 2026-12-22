@@ -25,11 +25,13 @@ import {
   Building2,
   CreditCard,
   ArrowRight,
+  AlertTriangle,
   RefreshCw,
   Layers,
   Printer,
 } from "lucide-react";
 import { printOfficialReceipt } from "@/lib/receiptPrinter";
+import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
 
 interface RecentTransaction {
   id: number;
@@ -79,7 +81,9 @@ export default function DashboardPage() {
   const [snapOpen, setSnapOpen] = useState(false);
   const [selectedChild, setSelectedChild] = useState<any | null>(null);
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"gopay" | "va_mandiri" | "va_bca" | "qris" | "tf_manual">("qris");
+  const [paymentMethod, setPaymentMethod] = useState<"gopay" | "va_mandiri" | "va_bca" | "qris" | "tf_manual">(
+    IS_PAYMENT_GATEWAY_MAINTENANCE ? "tf_manual" : "qris"
+  );
   const [vaNumber, setVaNumber] = useState("");
   const [copied, setCopied] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -181,7 +185,7 @@ export default function DashboardPage() {
   }, [user]);
 
   const fetchPakasirTransaction = async (method: string, child: any, invoice: any) => {
-    if (method === "tf_manual") {
+    if (IS_PAYMENT_GATEWAY_MAINTENANCE || method === "tf_manual") {
       setPakasirData(null);
       return;
     }
@@ -213,6 +217,9 @@ export default function DashboardPage() {
   };
 
   const handleSelectPaymentMethod = (method: "gopay" | "va_mandiri" | "va_bca" | "qris" | "tf_manual") => {
+    if (IS_PAYMENT_GATEWAY_MAINTENANCE && method !== "tf_manual") {
+      return;
+    }
     setPaymentMethod(method);
     if (selectedChild && selectedInvoice) {
       fetchPakasirTransaction(method, selectedChild, selectedInvoice);
@@ -225,15 +232,21 @@ export default function DashboardPage() {
     setSnapOpen(true);
     setPaymentSuccess(false);
     setProcessingPayment(false);
-    setPaymentMethod("qris");
+    const defaultMethod = IS_PAYMENT_GATEWAY_MAINTENANCE ? "tf_manual" : "qris";
+    setPaymentMethod(defaultMethod);
     setVaNumber("");
-    fetchPakasirTransaction("qris", child, invoice);
+    setPakasirData(null);
+    if (!IS_PAYMENT_GATEWAY_MAINTENANCE) {
+      fetchPakasirTransaction("qris", child, invoice);
+    }
   };
 
   const handleParentSync = async (studentNumber: string) => {
     setSyncingChild(studentNumber);
     try {
-      await api.post("/invoices/pakasir/sync", { studentNumber });
+      if (!IS_PAYMENT_GATEWAY_MAINTENANCE) {
+        await api.post("/invoices/pakasir/sync", { studentNumber });
+      }
       await loadParentDashboard();
     } catch (err) {
       console.error("Gagal menyinkronkan data:", err);
@@ -246,7 +259,7 @@ export default function DashboardPage() {
   useEffect(() => {
     let intervalId: any = null;
 
-    if (snapOpen && pakasirData && !paymentSuccess && paymentMethod !== "tf_manual") {
+    if (!IS_PAYMENT_GATEWAY_MAINTENANCE && snapOpen && pakasirData && !paymentSuccess && paymentMethod !== "tf_manual") {
       const checkStatus = async () => {
         try {
           const response = await api.get(
@@ -1137,48 +1150,88 @@ export default function DashboardPage() {
                     Pilih Metode Pembayaran
                   </p>
 
+                  {IS_PAYMENT_GATEWAY_MAINTENANCE && (
+                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] leading-relaxed">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold">Pembayaran Otomatis (QRIS &amp; Virtual Account) Sedang Maintenance</p>
+                        <p className="text-[10px] text-amber-700 mt-0.5">
+                          Silakan gunakan metode <strong>Transfer Manual (BSI)</strong> dan konfirmasi bukti transfer via WhatsApp admin sekolah.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-3">
                     {/* QRIS */}
                     <button
+                      type="button"
+                      disabled={IS_PAYMENT_GATEWAY_MAINTENANCE}
                       onClick={() => handleSelectPaymentMethod("qris")}
-                      className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 cursor-pointer ${
-                        paymentMethod === "qris"
-                          ? "border-indigo-600 bg-indigo-50/45 text-indigo-750"
-                          : "border-slate-100 hover:border-slate-300 text-slate-655 bg-slate-50/30"
+                      className={`relative flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 ${
+                        IS_PAYMENT_GATEWAY_MAINTENANCE
+                          ? "border-slate-100 bg-slate-100/80 text-slate-400 cursor-not-allowed opacity-60"
+                          : paymentMethod === "qris"
+                          ? "border-indigo-600 bg-indigo-50/45 text-indigo-750 cursor-pointer"
+                          : "border-slate-100 hover:border-slate-300 text-slate-655 bg-slate-50/30 cursor-pointer"
                       }`}
                     >
+                      {IS_PAYMENT_GATEWAY_MAINTENANCE && (
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[8px] font-bold uppercase bg-amber-100 text-amber-700 rounded">
+                          Maintenance
+                        </span>
+                      )}
                       <QrCode className="w-5 h-5" />
                       <span className="text-[10px] font-bold">QRIS (GoPay/OVO/Shopee)</span>
                     </button>
 
                     {/* VA Mandiri */}
                     <button
+                      type="button"
+                      disabled={IS_PAYMENT_GATEWAY_MAINTENANCE}
                       onClick={() => handleSelectPaymentMethod("va_mandiri")}
-                      className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 cursor-pointer ${
-                        paymentMethod === "va_mandiri"
-                          ? "border-indigo-600 bg-indigo-50/45 text-indigo-750"
-                          : "border-slate-100 hover:border-slate-300 text-slate-655 bg-slate-50/30"
+                      className={`relative flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 ${
+                        IS_PAYMENT_GATEWAY_MAINTENANCE
+                          ? "border-slate-100 bg-slate-100/80 text-slate-400 cursor-not-allowed opacity-60"
+                          : paymentMethod === "va_mandiri"
+                          ? "border-indigo-600 bg-indigo-50/45 text-indigo-750 cursor-pointer"
+                          : "border-slate-100 hover:border-slate-300 text-slate-655 bg-slate-50/30 cursor-pointer"
                       }`}
                     >
+                      {IS_PAYMENT_GATEWAY_MAINTENANCE && (
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[8px] font-bold uppercase bg-amber-100 text-amber-700 rounded">
+                          Maintenance
+                        </span>
+                      )}
                       <Building2 className="w-5 h-5" />
                       <span className="text-[10px] font-bold">Mandiri VA</span>
                     </button>
 
                     {/* VA BCA */}
                     <button
+                      type="button"
+                      disabled={IS_PAYMENT_GATEWAY_MAINTENANCE}
                       onClick={() => handleSelectPaymentMethod("va_bca")}
-                      className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 cursor-pointer ${
-                        paymentMethod === "va_bca"
-                          ? "border-indigo-600 bg-indigo-50/45 text-indigo-750"
-                          : "border-slate-100 hover:border-slate-300 text-slate-655 bg-slate-50/30"
+                      className={`relative flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 ${
+                        IS_PAYMENT_GATEWAY_MAINTENANCE
+                          ? "border-slate-100 bg-slate-100/80 text-slate-400 cursor-not-allowed opacity-60"
+                          : paymentMethod === "va_bca"
+                          ? "border-indigo-600 bg-indigo-50/45 text-indigo-750 cursor-pointer"
+                          : "border-slate-100 hover:border-slate-300 text-slate-655 bg-slate-50/30 cursor-pointer"
                       }`}
                     >
+                      {IS_PAYMENT_GATEWAY_MAINTENANCE && (
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[8px] font-bold uppercase bg-amber-100 text-amber-700 rounded">
+                          Maintenance
+                        </span>
+                      )}
                       <Building2 className="w-5 h-5" />
                       <span className="text-[10px] font-bold">BCA VA</span>
                     </button>
 
                     {/* Transfer Manual BSI */}
                     <button
+                      type="button"
                       onClick={() => handleSelectPaymentMethod("tf_manual")}
                       className={`flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all gap-1.5 cursor-pointer ${
                         paymentMethod === "tf_manual"
