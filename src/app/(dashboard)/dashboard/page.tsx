@@ -753,11 +753,13 @@ export default function DashboardPage() {
                 const sppMonths = childData?.sppMonths || [];
                 const allDbInvoices = childData?.allDbInvoices || [];
                 
-                // Calculate development fund details
+                // Calculate development fund details safely
                 const devInv = allDbInvoices.find((i: any) => i.invoiceType === "UANG_PENGEMBANGAN");
-                const devPaid = devInv ? devInv.transactions.reduce((sum: number, tx: any) => sum + tx.amount, 0) : 0;
+                const devPaid = Array.isArray(devInv?.transactions)
+                  ? devInv.transactions.reduce((sum: number, tx: any) => sum + Number(tx.amount || 0), 0)
+                  : 0;
                 const devTotal = devInv ? devInv.amount : 2000000;
-                const devRemaining = devTotal - devPaid;
+                const devRemaining = Math.max(0, devTotal - devPaid);
                 const devPercentage = devTotal > 0 ? Math.round((devPaid / devTotal) * 100) : 0;
 
                 return (
