@@ -62,6 +62,8 @@ export default function UsersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   // Form Fields
   const [formName, setFormName] = useState("");
@@ -136,11 +138,22 @@ export default function UsersPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
     if (!formName.trim() || !formPhone.trim() || (modalMode === "create" && !formPassword.trim())) {
       setError("Nama lengkap, No HP aktif, dan Kata Sandi wajib diisi");
+      return;
+    }
+
+    if ((formRole === "UNIT_ADMIN" || formRole === "WALI_KELAS") && formUnitId === "global") {
+      setError("Unit Sekolah wajib dipilih untuk peran Admin Unit dan Wali Kelas");
+      return;
+    }
+
+    if (formRole === "WALI_KELAS" && !formClass.trim()) {
+      setError("Nama Kelas Bimbingan wajib diisi untuk peran Wali Kelas");
       return;
     }
 
@@ -157,6 +170,7 @@ export default function UsersPage() {
       payload.password = formPassword;
     }
 
+    setIsSubmitting(true);
     try {
       if (modalMode === "create") {
         const response = await api.post("/users", payload);
@@ -169,10 +183,13 @@ export default function UsersPage() {
       fetchUsers();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan data pengguna");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
+    if (deletingId !== null) return;
     if (id === currentUser?.id) {
       alert("Anda tidak diizinkan menghapus akun Anda sendiri yang sedang aktif digunakan.");
       return;
@@ -182,12 +199,15 @@ export default function UsersPage() {
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingId(id);
     try {
       const response = await api.delete(`/users/${id}`);
       setSuccessMsg(response.data.message || "Akun pengguna berhasil dihapus");
       fetchUsers();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus akun pengguna");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -527,16 +547,22 @@ export default function UsersPage() {
                 <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
+                    className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md transition-colors cursor-pointer"
+                    disabled={isSubmitting}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {modalMode === "create" ? "Buat Akun" : "Simpan Perubahan"}
+                    {isSubmitting
+                      ? "Menyimpan..."
+                      : modalMode === "create"
+                      ? "Buat Akun"
+                      : "Simpan Perubahan"}
                   </button>
                 </div>
               </form>
