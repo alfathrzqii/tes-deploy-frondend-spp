@@ -130,9 +130,11 @@ export default function StudentsPage() {
   };
 
   useEffect(() => {
-    fetchMasterStudentsForClasses();
-    fetchSdExtras();
-  }, []);
+    if (!isWaliKelas) {
+      fetchMasterStudentsForClasses();
+      fetchSdExtras();
+    }
+  }, [isWaliKelas]);
 
   // Reset filterClass whenever filterUnitId changes
   useEffect(() => {
@@ -763,10 +765,12 @@ export default function StudentsPage() {
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-400" />
-            Daftar Siswa {isWaliKelas && `Bimbingan Kelas ${user?.className}`}
+            Daftar Siswa {isWaliKelas && `Bimbingan Kelas ${user?.className || "-"}`}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Manajemen pendaftaran siswa baru, wali murid, tanggal lahir (password default), dan migrasi kelas.
+            {isWaliKelas
+              ? "Mode baca saja (read-only) untuk memantau daftar siswa bimbingan dan kontak wali kelas Anda."
+              : "Manajemen pendaftaran siswa baru, wali murid, tanggal lahir (password default), dan migrasi kelas."}
           </p>
         </div>
 
@@ -795,13 +799,15 @@ export default function StudentsPage() {
             </button>
           )}
 
-          <button
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Pendaftaran Baru
-          </button>
+          {!isWaliKelas && (
+            <button
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Pendaftaran Baru
+            </button>
+          )}
         </div>
       </div>
 
@@ -821,38 +827,40 @@ export default function StudentsPage() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-800 gap-6 text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab("active")}
-          className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
-            activeTab === "active"
-              ? "border-indigo-500 text-indigo-400 font-bold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          Siswa Aktif
-        </button>
-        <button
-          onClick={() => setActiveTab("ppdb")}
-          className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
-            activeTab === "ppdb"
-              ? "border-indigo-500 text-indigo-400 font-bold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          Calon Siswa (PPDB)
-        </button>
-        <button
-          onClick={() => setActiveTab("canceled")}
-          className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
-            activeTab === "canceled"
-              ? "border-indigo-500 text-indigo-400 font-bold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          Siswa Batal / Gagal Bayar
-        </button>
-      </div>
+      {!isWaliKelas && (
+        <div className="flex border-b border-slate-800 gap-6 text-xs font-semibold">
+          <button
+            onClick={() => setActiveTab("active")}
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+              activeTab === "active"
+                ? "border-indigo-500 text-indigo-400 font-bold"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Siswa Aktif
+          </button>
+          <button
+            onClick={() => setActiveTab("ppdb")}
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+              activeTab === "ppdb"
+                ? "border-indigo-500 text-indigo-400 font-bold"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Calon Siswa (PPDB)
+          </button>
+          <button
+            onClick={() => setActiveTab("canceled")}
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+              activeTab === "canceled"
+                ? "border-indigo-500 text-indigo-400 font-bold"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Siswa Batal / Gagal Bayar
+          </button>
+        </div>
+      )}
 
       {/* Filters and search area */}
       <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
@@ -963,7 +971,7 @@ export default function StudentsPage() {
                   <th className="px-6 py-4">Unit / Kelas / Status</th>
                   <th className="px-6 py-4">Detail Potongan (Diskon)</th>
                   <th className="px-6 py-4">Wali Murid (Parent)</th>
-                  <th className="px-6 py-4 text-right">Aksi</th>
+                  {!isWaliKelas && <th className="px-6 py-4 text-right">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -1061,41 +1069,43 @@ export default function StudentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="inline-flex gap-2">
-                        {student.status === "ACTIVE" ? (
+                    {!isWaliKelas && (
+                      <td className="px-6 py-4 text-right">
+                        <div className="inline-flex gap-2">
+                          {student.status === "ACTIVE" ? (
+                            <button
+                              onClick={() => handleUpdateStatus(student.id, "CANCELED")}
+                              className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/20 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              title="Batalkan Pendaftaran"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleUpdateStatus(student.id, "ACTIVE")}
+                              className="p-1.5 rounded-lg border border-slate-800 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                              title="Aktifkan Kembali"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
-                            onClick={() => handleUpdateStatus(student.id, "CANCELED")}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/20 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
-                            title="Batalkan Pendaftaran"
+                            onClick={() => openEditModal(student)}
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            title="Edit Siswa"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" />
                           </button>
-                        ) : (
                           <button
-                            onClick={() => handleUpdateStatus(student.id, "ACTIVE")}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
-                            title="Aktifkan Kembali"
+                            onClick={() => handleDelete(student.id)}
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                            title="Hapus Siswa"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                        <button
-                          onClick={() => openEditModal(student)}
-                          className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                          title="Edit Siswa"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(student.id)}
-                          className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
-                          title="Hapus Siswa"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

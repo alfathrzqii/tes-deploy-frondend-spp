@@ -425,9 +425,12 @@ export default function DashboardPage() {
         roles: ["SUPER_ADMIN"],
       },
       {
-        name: "Pendaftaran Siswa",
+        name: role === "WALI_KELAS" ? "Daftar Siswa Kelas" : "Pendaftaran Siswa",
         href: "/students",
-        desc: "Registrasi siswa baru & wali murid.",
+        desc:
+          role === "WALI_KELAS"
+            ? "Lihat daftar siswa bimbingan kelas Anda."
+            : "Registrasi siswa baru & wali murid.",
         icon: Users,
         roles: ["SUPER_ADMIN", "UNIT_ADMIN", "WALI_KELAS"],
       },
@@ -489,7 +492,17 @@ export default function DashboardPage() {
                   : user?.role === "UNIT_ADMIN"
                   ? `Anda bertugas sebagai Admin Unit. Otoritas Anda terbatas untuk memantau, mendaftarkan siswa, dan mengelola kas transaksi pada Unit Sekolah terkait.`
                   : user?.role === "WALI_KELAS"
-                  ? `Anda bertugas sebagai Wali Kelas ${user.className} pada unit ${user.schoolUnitId === 3 ? "SD" : `Unit ${user.schoolUnitId}`}. Anda dapat melihat daftar siswa bimbingan, tagihan bolong kelas Anda, dan mengirim pengingat WhatsApp.`
+                  ? `Anda bertugas sebagai Wali Kelas ${user.className || "-"} pada unit ${
+                      user.schoolUnitId === 1
+                        ? "KB"
+                        : user.schoolUnitId === 2
+                        ? "RA"
+                        : user.schoolUnitId === 3
+                        ? "SD"
+                        : user.schoolUnitId === 4
+                        ? "TPA"
+                        : `Unit ${user.schoolUnitId ?? "-"}`
+                    }. Anda dapat melihat daftar siswa bimbingan (mode baca saja), memantau tunggakan kelas Anda, dan mengirim pengingat WhatsApp.`
                   : "Anda masuk sebagai Wali Murid. Anda dapat melihat info tagihan dan rincian transaksi SPP untuk anak Anda."}
               </p>
             </div>
