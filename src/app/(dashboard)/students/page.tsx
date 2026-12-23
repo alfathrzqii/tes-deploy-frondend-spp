@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
-import * as XLSX from "xlsx";
+import { readSheet } from "read-excel-file/browser";
 import {
   Plus,
   Edit2,
@@ -651,18 +651,29 @@ export default function StudentsPage() {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const formatExcelCellValue = (cell: unknown): string => {
+    if (cell === null || cell === undefined) return "";
+    if (cell instanceof Date && !Number.isNaN(cell.getTime())) {
+      const year = cell.getUTCFullYear();
+      const month = String(cell.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(cell.getUTCDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+    return String(cell).trim();
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const lowerName = file.name.toLowerCase();
     setUploadedFileName(file.name);
     setError(null);
     setImportResult(null);
 
-    const reader = new FileReader();
-
     // If it's a CSV file, read it as text and parse it robustly
-    if (file.name.endsWith(".csv")) {
+    if (lowerName.endsWith(".csv")) {
+      const reader = new FileReader();
       reader.onload = (event) => {
         try {
           const text = event.target?.result as string;
@@ -676,48 +687,81 @@ export default function StudentsPage() {
         }
       };
       reader.readAsText(file, "UTF-8");
-    } else {
-      // Excel files (.xlsx, .xls)
-      reader.onload = (event) => {
-        try {
-          const data = new Uint8Array(event.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: "array" });
-          
-          // Get the first worksheet
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
-          
-          // Detect header row dynamically to skip title rows
-          const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
-          let headerRowIndex = 0;
-          for (let r = 0; r < Math.min(rawMatrix.length, 10); r++) {
-            const rowCells = (rawMatrix[r] || []).map(cell => (cell || "").toString().toLowerCase());
-            const matchCount = rowCells.filter(cell => 
-              cell.includes("nama") || cell.includes("nis") || cell.includes("siswa") || cell.includes("kelas") || cell.includes("hp") || cell.includes("telp") || cell.includes("wali") || cell.includes("ortu")
-            ).length;
+      return;
+    }
 
-            if (matchCount >= 2) {
-              headerRowIndex = r;
-              break;
-            }
-          }
+    if (lowerName.endsWith(".xls")) {
+      setError(
+        "Format Excel lama (.xls) tidak didukung demi keamanan. Silakan simpan ulang file sebagai .xlsx atau .csv di Excel / Google Sheets."
+      );
+      setParsedRowsForImport(null);
+      setUploadedFileName("");
+      return;
+    }
 
-          const rows = XLSX.utils.sheet_to_json(worksheet, { range: headerRowIndex });
-          
-          if (rows.length === 0) {
-            throw new Error("File kosong atau tidak dapat diurai");
-          }
+    if (!lowerName.endsWith(".xlsx")) {
+      setError("Format file tidak didukung. Gunakan file Excel (.xlsx) atau CSV (.csv).");
+      setParsedRowsForImport(null);
+      setUploadedFileName("");
+      return;
+    }
 
-          // Perform mapping to backend fields
-          const mapped = mapExcelToImportRows(rows);
-          setParsedRowsForImport(mapped);
-        } catch (err: any) {
-          setError("Gagal membaca file Excel: " + err.message);
-          setParsedRowsForImport(null);
-          setUploadedFileName("");
+    // Modern Excel files (.xlsx) parsed securely via read-excel-file
+    try {
+      const rawMatrix = await readSheet(file);
+      if (!rawMatrix || rawMatrix.length < 2) {
+        throw new Error("File kosong atau tidak memiliki baris data");
+      }
+
+      // Detect header row dynamically to skip title rows
+      let headerRowIndex = 0;
+      for (let r = 0; r < Math.min(rawMatrix.length, 10); r++) {
+        const rowCells = (rawMatrix[r] || []).map((cell) => formatExcelCellValue(cell).toLowerCase());
+        const matchCount = rowCells.filter(
+          (cell) =>
+            cell.includes("nama") ||
+            cell.includes("nis") ||
+            cell.includes("siswa") ||
+            cell.includes("kelas") ||
+            cell.includes("hp") ||
+            cell.includes("telp") ||
+            cell.includes("wali") ||
+            cell.includes("ortu")
+        ).length;
+
+        if (matchCount >= 2) {
+          headerRowIndex = r;
+          break;
         }
-      };
-      reader.readAsArrayBuffer(file);
+      }
+
+      const headers = (rawMatrix[headerRowIndex] || []).map((cell) => formatExcelCellValue(cell));
+      const rows: Record<string, string>[] = [];
+      for (let r = headerRowIndex + 1; r < rawMatrix.length; r++) {
+        const rawRow = rawMatrix[r] || [];
+        const rowObj: Record<string, string> = {};
+        let hasValue = false;
+        headers.forEach((header, idx) => {
+          if (!header) return;
+          const val = formatExcelCellValue(rawRow[idx]);
+          if (val !== "") hasValue = true;
+          rowObj[header] = val;
+        });
+        if (hasValue) {
+          rows.push(rowObj);
+        }
+      }
+
+      if (rows.length === 0) {
+        throw new Error("File kosong atau tidak dapat diurai");
+      }
+
+      const mapped = mapExcelToImportRows(rows);
+      setParsedRowsForImport(mapped);
+    } catch (err: any) {
+      setError("Gagal membaca file Excel (.xlsx): " + (err?.message || "Format tidak valid"));
+      setParsedRowsForImport(null);
+      setUploadedFileName("");
     }
   };
 
