@@ -21,6 +21,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { escapeHtml } from "@/lib/receiptPrinter";
+import PaymentMethodModal from "@/components/PaymentMethodModal";
 
 interface Student {
   id: number;
@@ -193,6 +194,10 @@ export default function PaymentsPage() {
   // Print Selection Modal states
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [selectedForPrintKeys, setSelectedForPrintKeys] = useState<string[]>([]);
+
+  // Payment Method Confirmation Modal states (replaces window.confirm)
+  const [payModalInvoice, setPayModalInvoice] = useState<DBInvoice | null>(null);
+  const [payModalSubmitting, setPayModalSubmitting] = useState(false);
 
   const handleSyncPakasir = async () => {
     setSyncLoading(true);
@@ -369,18 +374,33 @@ export default function PaymentsPage() {
 
       const response = await api.post("/invoices/pay-offline", payload);
       const rawData = response.data.data?.invoice || response.data.data || {};
-      const paidVal = enteredPayment || rawData.amountPaid || rawData.amount || 0;
+      const serverAmountPaid = Number(rawData.amountPaid ?? rawData.amount ?? enteredPayment ?? 0);
+      const serverInvoiceAmount = Number(rawData.invoiceAmount ?? rawData.amount ?? serverAmountPaid);
+      const serverTotalPaid = Number(rawData.totalPaid ?? serverAmountPaid);
+      const serverRemaining =
+        rawData.remainingAmount !== undefined
+          ? Number(rawData.remainingAmount)
+          : Math.max(0, serverInvoiceAmount - serverTotalPaid);
+      const serverStatus = rawData.status ?? (serverRemaining <= 0 ? "PAID" : "PENDING");
+
       const invData = {
         id: rawData.id || rawData.invoiceId || rawData.transactionId || Date.now(),
         invoiceType: rawData.invoiceType || invoiceType,
         month: rawData.month || selectedMonth,
         year: rawData.year || selectedYear,
-        amount: rawData.amount || rawData.amountPaid || enteredPayment,
-        paidAmount: enteredPayment || paidVal,
+        amount: serverInvoiceAmount,
+        paidAmount: serverAmountPaid,
+        totalPaid: serverTotalPaid,
+        remainingAmount: serverRemaining,
         paymentMethod: offlinePaymentMethod,
-        status: rawData.status || "PAID",
+        status: serverStatus,
       };
-      setSuccessMsg(response.data.message || (offlinePaymentMethod === "TRANSFER" ? "Pembayaran transfer bank berhasil diverifikasi & diproses" : "Pembayaran tunai berhasil diproses"));
+      setSuccessMsg(
+        response.data.message ||
+          (offlinePaymentMethod === "TRANSFER"
+            ? "Pembayaran transfer bank berhasil diverifikasi & diproses"
+            : "Pembayaran tunai berhasil diproses")
+      );
       setReceiptData(invData);
       setShowReceiptModal(true);
       
@@ -393,10 +413,65 @@ export default function PaymentsPage() {
     }
   };
 
+  const handleConfirmSetLunas = async (method: "CASH" | "TRANSFER") => {
+    if (!foundStudent || !payModalInvoice) return;
+    setPayModalSubmitting(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const alreadyPaid = (payModalInvoice.transactions || []).reduce((sum, tx) => sum + tx.amount, 0);
+      const remainingToPay = Math.max(0, payModalInvoice.amount - alreadyPaid) || payModalInvoice.amount;
+
+      const res = await api.post("/invoices/pay-offline", {
+        studentNumber: foundStudent.studentNumber,
+        month: payModalInvoice.month,
+        year: payModalInvoice.year,
+        invoiceType: payModalInvoice.invoiceType,
+        paymentAmount: remainingToPay,
+        paymentMethod: method,
+      });
+      const rawData = res.data?.data?.invoice || res.data?.data || {};
+      const serverAmountPaid = Number(rawData.amountPaid ?? rawData.amount ?? remainingToPay);
+      const serverInvoiceAmount = Number(rawData.invoiceAmount ?? rawData.amount ?? payModalInvoice.amount);
+      const serverTotalPaid = Number(rawData.totalPaid ?? alreadyPaid + serverAmountPaid);
+      const serverRemaining =
+        rawData.remainingAmount !== undefined
+          ? Number(rawData.remainingAmount)
+          : Math.max(0, serverInvoiceAmount - serverTotalPaid);
+      const serverStatus = rawData.status ?? (serverRemaining <= 0 ? "PAID" : "PENDING");
+
+      const invData = {
+        id: rawData.id || rawData.invoiceId || payModalInvoice.id || Date.now(),
+        invoiceType: payModalInvoice.invoiceType,
+        month: payModalInvoice.month,
+        year: payModalInvoice.year,
+        amount: serverInvoiceAmount,
+        paidAmount: serverAmountPaid,
+        totalPaid: serverTotalPaid,
+        remainingAmount: serverRemaining,
+        paymentMethod: method,
+        status: serverStatus,
+      };
+      setPayModalInvoice(null);
+      setReceiptData(invData);
+      setShowReceiptModal(true);
+
+      fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
+      setSuccessMsg(
+        `Status tagihan berhasil diperbarui via ${method === "TRANSFER" ? "Transfer Bank" : "Tunai"}! Nota kwitansi resmi telah dibuka.`
+      );
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Gagal memproses pelunasan tagihan");
+    } finally {
+      setPayModalSubmitting(false);
+    }
+  };
+
   const openReceiptModalForInvoice = (inv: DBInvoice) => {
     if (!foundStudent) return;
     const lastTx = inv.transactions && inv.transactions.length > 0 ? inv.transactions[inv.transactions.length - 1] : null;
     const paidVal = (inv.transactions || []).reduce((sum, tx) => sum + tx.amount, 0) || inv.amount;
+    const remainingVal = inv.status === "PAID" ? 0 : Math.max(0, inv.amount - paidVal);
     const method = resolvePaymentMethod(inv, lastTx);
 
     const invData = {
@@ -406,6 +481,8 @@ export default function PaymentsPage() {
       year: inv.year,
       amount: inv.amount,
       paidAmount: paidVal,
+      totalPaid: paidVal,
+      remainingAmount: remainingVal,
       paymentMethod: method,
       status: inv.status,
       midtransOrderId: inv.midtransOrderId,
@@ -947,7 +1024,10 @@ export default function PaymentsPage() {
       `- *Nominal Dibayar:* ${formatRupiah(finalAmount)}\n` +
       `- *Terbilang:* ${formatTerbilang(finalAmount)}\n` +
       `- *Metode:* ${methodStr}\n` +
-      `- *Status:* ${receiptData.status === "PAID" ? "LUNAS / SAH" : "TERBAYAR SEBAGIAN"}\n` +
+      `- *Status:* ${receiptData.status === "PAID" ? "LUNAS / SAH" : "CICILAN / TERBAYAR SEBAGIAN"}\n` +
+      (receiptData.status !== "PAID" && Number(receiptData.remainingAmount || 0) > 0
+        ? `- *Sisa Tagihan:* ${formatRupiah(Number(receiptData.remainingAmount))}\n`
+        : "") +
       `- *Tanggal:* ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}\n\n` +
       `_Simpan pesan ini sebagai bukti kuitansi digital sah dari SIKUAT Al Uswah Terpadu._`;
 
@@ -1484,7 +1564,9 @@ export default function PaymentsPage() {
                           {getInvoiceTypeName(inv.invoiceType)}
                         </td>
                         <td className="px-4 py-3">
-                          {inv.invoiceType === "SPP" ? `${MONTHS.find(m => m.value === inv.month)?.name} ${inv.year}` : `Tahun ${inv.year}`}
+                          {inv.invoiceType === "SPP" || inv.invoiceType === "FULLDAY"
+                            ? `${MONTHS.find((m) => m.value === inv.month)?.name} ${inv.year}`
+                            : `Tahun ${inv.year}`}
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-bold text-slate-200">
                           {formatRupiah(inv.amount)}
@@ -1516,52 +1598,11 @@ export default function PaymentsPage() {
                             {!isPaid ? (
                               <>
                                 <button
-                                onClick={async () => {
-                                  const isTransfer = confirm(
-                                    `Pilih metode pembayaran untuk tagihan ini:\n- Klik [OK] untuk TRANSFER BANK (TF Manual BSI)\n- Klik [BATAL / CANCEL] untuk TUNAI KASIR (Cash)`
-                                  );
-                                  const method = isTransfer ? "TRANSFER" : "CASH";
-                                  try {
-                                    let savedId = inv.id;
-                                    let paidAmt = inv.amount;
-                                    
-                                    // Gunakan pay-offline agar kalkulasi diskon, tarif dasar, dan mutasi kasir selalu tepat
-                                    const res = await api.post("/invoices/pay-offline", {
-                                      studentNumber: foundStudent.studentNumber,
-                                      month: inv.month,
-                                      year: inv.year,
-                                      invoiceType: inv.invoiceType,
-                                      paymentAmount: inv.amount,
-                                      paymentMethod: method,
-                                    });
-                                    const rawData = res.data?.data?.invoice || res.data?.data || {};
-                                    savedId = rawData.id || rawData.invoiceId || inv.id;
-                                    if (rawData.amount || rawData.amountPaid) paidAmt = rawData.amount || rawData.amountPaid;
-                                    
-                                    const invData = {
-                                      id: savedId || Date.now(),
-                                      invoiceType: inv.invoiceType,
-                                      month: inv.month,
-                                      year: inv.year,
-                                      amount: paidAmt,
-                                      paidAmount: paidAmt,
-                                      paymentMethod: method,
-                                      status: "PAID",
-                                    };
-                                    setReceiptData(invData);
-                                    setShowReceiptModal(true);
-
-                                     // Refresh student invoices
-                                     fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
-                                     setSuccessMsg(`Status tagihan berhasil diubah menjadi Lunas via ${method === "TRANSFER" ? "Transfer Bank" : "Tunai"}! Nota kwitansi resmi telah dibuka.`);
-                                   } catch (err: any) {
-                                     alert(err.response?.data?.message || "Gagal mengubah status");
-                                   }
-                                 }}
-                                   className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all text-[10px] cursor-pointer"
-                                 >
-                                   Set Lunas
-                                 </button>
+                                  onClick={() => setPayModalInvoice(inv)}
+                                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all text-[10px] cursor-pointer"
+                                >
+                                  Set Lunas
+                                </button>
                                  {inv.id && (
                                    <button
                                      onClick={async () => {
@@ -1690,7 +1731,11 @@ export default function PaymentsPage() {
                   </div>
                 </div>
                 <div className="text-right border-l border-slate-800 pl-4">
-                  <span className="inline-block px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  <span className={`inline-block px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider border ${
+                    receiptData.status === "PAID"
+                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                      : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                  }`}>
                     {receiptData.status === "PAID" ? "LUNAS / SAH" : "TERBAYAR SEBAGIAN"}
                   </span>
                   <p className="text-[10px] font-mono text-slate-300 font-bold mt-1">
@@ -1757,6 +1802,16 @@ export default function PaymentsPage() {
                     {formatTerbilang(Number(receiptData.paidAmount ?? receiptData.amount ?? 0))}
                   </span>
                 </div>
+
+                {receiptData.status !== "PAID" && Number(receiptData.remainingAmount || 0) > 0 && (
+                  <div className="grid grid-cols-12 gap-2 border-t border-slate-850 pt-2.5">
+                    <span className="col-span-4 text-slate-400 font-semibold">Total / Sisa Tagihan</span>
+                    <span className="col-span-1 text-slate-500">:</span>
+                    <span className="col-span-7 font-mono text-amber-300 font-bold">
+                      {formatRupiah(Number(receiptData.amount || 0))} (Sisa: {formatRupiah(Number(receiptData.remainingAmount || 0))})
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Banner Total Jumlah Rp & Tanda Tangan */}
@@ -1791,8 +1846,16 @@ export default function PaymentsPage() {
                         <p className="text-[10px] text-slate-400 font-semibold">
                           Surabaya, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
                         </p>
-                        <div className="inline-block border-2 border-emerald-500/50 bg-emerald-500/10 px-4 py-1.5 rounded-lg text-center shadow-inner">
-                          <p className="text-xs font-black text-emerald-400 tracking-wider">TERBAYAR LUNAS</p>
+                        <div className={`inline-block border-2 px-4 py-1.5 rounded-lg text-center shadow-inner ${
+                          receiptData.status === "PAID"
+                            ? "border-emerald-500/50 bg-emerald-500/10"
+                            : "border-amber-500/50 bg-amber-500/10"
+                        }`}>
+                          <p className={`text-xs font-black tracking-wider ${
+                            receiptData.status === "PAID" ? "text-emerald-400" : "text-amber-400"
+                          }`}>
+                            {receiptData.status === "PAID" ? "TERBAYAR LUNAS" : "CICILAN DITERIMA"}
+                          </p>
                           <p className="text-[9px] text-slate-400 font-mono mt-0.5">
                             {methodInfo.type === "MIDTRANS" ? "GATEWAY PAKASIR" : "KASIR SIKUAT"}
                           </p>
@@ -1946,6 +2009,30 @@ export default function PaymentsPage() {
           </div>
         </div>
       )}
+
+      <PaymentMethodModal
+        isOpen={Boolean(payModalInvoice)}
+        title="Konfirmasi Pelunasan Tagihan"
+        subtitle={
+          payModalInvoice && foundStudent
+            ? `Pilih metode pembayaran untuk melunasi ${getInvoiceTypeName(payModalInvoice.invoiceType)} atas nama ${foundStudent.name}. Klik Batal untuk membatalkan.`
+            : undefined
+        }
+        amountText={
+          payModalInvoice
+            ? formatRupiah(
+                Math.max(
+                  0,
+                  payModalInvoice.amount -
+                    (payModalInvoice.transactions || []).reduce((sum, tx) => sum + tx.amount, 0)
+                ) || payModalInvoice.amount
+              )
+            : undefined
+        }
+        loading={payModalSubmitting}
+        onSelect={handleConfirmSetLunas}
+        onCancel={() => setPayModalInvoice(null)}
+      />
 
     </div>
   );

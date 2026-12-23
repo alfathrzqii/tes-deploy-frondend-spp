@@ -22,6 +22,7 @@ import {
   X
 } from "lucide-react";
 import { escapeHtml } from "@/lib/receiptPrinter";
+import PaymentMethodModal from "@/components/PaymentMethodModal";
 
 interface Invoice {
   id: number;
@@ -131,6 +132,8 @@ export default function InvoicesPage() {
   };
 
   const [syncLoading, setSyncLoading] = useState(false);
+  const [payModalInvoice, setPayModalInvoice] = useState<Invoice | null>(null);
+  const [payModalSubmitting, setPayModalSubmitting] = useState(false);
 
   const handleSyncPakasir = async () => {
     setSyncLoading(true);
@@ -155,14 +158,8 @@ export default function InvoicesPage() {
     fetchInvoices();
   }, [page, search, status, invoiceType, schoolUnitId, month, year]);
 
-  const handleUpdateStatus = async (id: number, targetStatus: "PAID" | "PENDING") => {
-    let paymentMethod = "CASH";
-    if (targetStatus === "PAID") {
-      const isTransfer = confirm(
-        `Pilih metode pembayaran untuk melunasi tagihan ini:\n- Klik [OK] untuk TRANSFER BANK (TF Manual BSI)\n- Klik [BATAL / CANCEL] untuk TUNAI KASIR (Cash)`
-      );
-      paymentMethod = isTransfer ? "TRANSFER" : "CASH";
-    } else {
+  const handleUpdateStatus = async (id: number, targetStatus: "PAID" | "PENDING", paymentMethod: "CASH" | "TRANSFER" = "CASH") => {
+    if (targetStatus === "PENDING") {
       if (!confirm("Apakah Anda yakin ingin membatalkan pelunasan tagihan ini?")) return;
     }
 
@@ -174,6 +171,17 @@ export default function InvoicesPage() {
       fetchInvoices();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal memperbarui status tagihan");
+    }
+  };
+
+  const handleConfirmPayMethod = async (method: "CASH" | "TRANSFER") => {
+    if (!payModalInvoice) return;
+    setPayModalSubmitting(true);
+    try {
+      await handleUpdateStatus(payModalInvoice.id, "PAID", method);
+      setPayModalInvoice(null);
+    } finally {
+      setPayModalSubmitting(false);
     }
   };
 
@@ -819,13 +827,15 @@ export default function InvoicesPage() {
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           inv.invoiceType === "SPP"
                             ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
+                            : inv.invoiceType === "FULLDAY"
+                            ? "bg-sky-500/10 text-sky-400 border-sky-500/20"
                             : "bg-amber-500/10 text-amber-400 border-amber-500/20"
                         }`}>
-                          {inv.invoiceType === "SPP" ? "SPP Bulanan" : "Uang Pengembangan"}
+                          {getInvoiceTypeName(inv.invoiceType)}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        {inv.invoiceType === "SPP"
+                        {inv.invoiceType === "SPP" || inv.invoiceType === "FULLDAY"
                           ? `${MONTHS.find((m) => m.value === inv.month)?.name} ${inv.year}`
                           : `Tahun ${inv.year}`}
                       </td>
@@ -853,13 +863,22 @@ export default function InvoicesPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-2">
                           {!isPaid ? (
-                            <button
-                              onClick={() => handleUpdateStatus(inv.id, "PAID")}
-                              className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all text-[10px] cursor-pointer flex items-center gap-1"
-                              title="Tandai tagihan sebagai lunas"
-                            >
-                              <Check className="w-3 h-3" /> Set Lunas
-                            </button>
+                            <>
+                              <button
+                                onClick={() => setPayModalInvoice(inv)}
+                                className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all text-[10px] cursor-pointer flex items-center gap-1"
+                                title="Tandai tagihan sebagai lunas"
+                              >
+                                <Check className="w-3 h-3" /> Set Lunas
+                              </button>
+                              <button
+                                onClick={() => handleDeleteInvoice(inv.id)}
+                                className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg transition-all text-[10px] cursor-pointer flex items-center gap-1"
+                                title="Hapus tagihan dan log transaksi secara permanen"
+                              >
+                                <Trash2 className="w-3 h-3" /> Hapus
+                              </button>
+                            </>
                           ) : (
                             <>
                               <button
@@ -1018,6 +1037,20 @@ export default function InvoicesPage() {
           </div>
         </div>
       )}
+
+      <PaymentMethodModal
+        isOpen={Boolean(payModalInvoice)}
+        title="Konfirmasi Pelunasan Tagihan"
+        subtitle={
+          payModalInvoice
+            ? `Pilih metode pembayaran untuk melunasi ${getInvoiceTypeName(payModalInvoice.invoiceType)} atas nama ${payModalInvoice.student.name}. Klik Batal jika tidak ingin memproses.`
+            : undefined
+        }
+        amountText={payModalInvoice ? formatRupiah(payModalInvoice.amount) : undefined}
+        loading={payModalSubmitting}
+        onSelect={handleConfirmPayMethod}
+        onCancel={() => setPayModalInvoice(null)}
+      />
     </div>
   );
 }
