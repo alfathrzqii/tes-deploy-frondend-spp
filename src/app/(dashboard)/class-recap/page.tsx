@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
+import { exportToCsv } from "@/lib/csvExporter";
 import {
   Calendar,
   Filter,
@@ -103,25 +104,16 @@ export default function ClassRecapPage() {
   // Client-side CSV export of class recap
   const handleExportCsv = () => {
     const headers = ["Unit Sekolah", "Kelas", "Total Siswa", "Siswa Menunggak", "Total Bulan Tunggakan", "Total Nominal Tunggakan"];
-    const rows = recapData.map(c => [
+    const rows = recapData.map((c) => [
       getRecapUnitName(c),
       c.className,
       c.totalStudents,
       c.unpaidStudentsCount,
       c.totalUnpaidMonths,
-      getRecapNominal(c)
+      getRecapNominal(c),
     ]);
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.map(val => `"${val.toString().replace(/"/g, '""')}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Rekap_Tunggakan_Kelas_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCsv(`Rekap_Tunggakan_Kelas_${new Date().toISOString().split("T")[0]}.csv`, headers, rows);
   };
 
   // Calculate totals

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
+import { exportToCsv } from "@/lib/csvExporter";
 import {
   Plus,
   BookOpen,
@@ -294,27 +295,17 @@ export default function TransactionsPage() {
 
   const handleExportCsv = () => {
     const headers = ["Tanggal", "Jenis", "Kategori", "Metode", "Nominal", "Deskripsi", "Unit Sekolah"];
-    const rows = filteredTransactions.map(t => [
+    const rows = filteredTransactions.map((t) => [
       new Date(t.date).toLocaleDateString("id-ID"),
       t.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
       t.category?.name || "",
       t.paymentMethod === "MIDTRANS" ? "Online" : t.paymentMethod,
       t.amount,
       t.description || "",
-      getUnitName(t.schoolUnitId)
+      getUnitName(t.schoolUnitId),
     ]);
 
-
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.map(val => `"${val.toString().replace(/"/g, '""')}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Laporan_Kasir_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCsv(`Laporan_Kasir_${new Date().toISOString().split("T")[0]}.csv`, headers, rows);
   };
 
   return (

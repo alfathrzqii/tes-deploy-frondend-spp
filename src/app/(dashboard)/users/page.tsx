@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
+import { exportToCsv } from "@/lib/csvExporter";
 import {
   Plus,
   Edit2,
@@ -202,25 +203,16 @@ export default function UsersPage() {
   // Client-side CSV export of users list
   const handleExportCsv = () => {
     const headers = ["Nama Pengguna", "Nomor HP (ID Login)", "Email", "Peran/Role", "Unit Otoritas", "Kelas Bimbingan"];
-    const rows = users.map(u => [
+    const rows = users.map((u) => [
       u.name,
       u.phoneNumber,
       u.email || "",
       getRoleLabel(u.role),
       getUnitName(u.schoolUnitId) || "Global (Semua Unit)",
-      u.className || ""
+      u.className || "",
     ]);
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.map(val => `"${val.toString().replace(/"/g, '""')}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Daftar_Pengguna_Sekolah_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCsv(`Daftar_Pengguna_Sekolah_${new Date().toISOString().split("T")[0]}.csv`, headers, rows);
   };
 
   return (
