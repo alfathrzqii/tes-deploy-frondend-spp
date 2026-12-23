@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
@@ -21,7 +19,8 @@ import {
   Printer,
   X
 } from "lucide-react";
-import { escapeHtml } from "@/lib/receiptPrinter";
+import { printA4FourSlotReceipt } from "@/lib/receiptPrinter";
+import { MONTHS, formatRupiah } from "@/lib/formatters";
 import PaymentMethodModal from "@/components/PaymentMethodModal";
 
 interface Invoice {
@@ -52,21 +51,6 @@ interface Invoice {
     recordedById: number | null;
   }[];
 }
-
-const MONTHS = [
-  { value: 1, name: "Januari" },
-  { value: 2, name: "Februari" },
-  { value: 3, name: "Maret" },
-  { value: 4, name: "April" },
-  { value: 5, name: "Mei" },
-  { value: 6, name: "Juni" },
-  { value: 7, name: "Juli" },
-  { value: 8, name: "Agustus" },
-  { value: 9, name: "September" },
-  { value: 10, name: "Oktober" },
-  { value: 11, name: "November" },
-  { value: 12, name: "Desember" },
-];
 
 const SCHOOL_UNITS = [
   { id: 1, name: "KB" },
@@ -210,15 +194,6 @@ export default function InvoicesPage() {
     }
   };
 
-  const formatRupiah = (value: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-  };
-
   const getUnitName = (unitId: number) => {
     return SCHOOL_UNITS.find((u) => u.id === unitId)?.name || `Unit ${unitId}`;
   };
@@ -264,19 +239,6 @@ export default function InvoicesPage() {
   };
 
   const handlePrintReceipt = (inv?: Invoice, customInvoices?: Invoice[]) => {
-    const terbilangFunc = (num: number): string => {
-      const ones = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
-      if (num < 12) return ones[num];
-      if (num < 20) return terbilangFunc(num - 10) + " Belas";
-      if (num < 100) return ones[Math.floor(num / 10)] + " Puluh " + terbilangFunc(num % 10);
-      if (num < 200) return "Seratus " + terbilangFunc(num - 100);
-      if (num < 1000) return ones[Math.floor(num / 100)] + " Ratus " + terbilangFunc(num % 100);
-      if (num < 2000) return "Seribu " + terbilangFunc(num - 1000);
-      if (num < 1000000) return terbilangFunc(Math.floor(num / 1000)) + " Ribu " + terbilangFunc(num % 1000);
-      if (num < 1000000000) return terbilangFunc(Math.floor(num / 1000000)) + " Juta " + terbilangFunc(num % 1000000);
-      return "";
-    };
-
     let selectedFourInvoices: Invoice[] = [];
     if (customInvoices && customInvoices.length > 0) {
       selectedFourInvoices = customInvoices.slice(0, 4);
@@ -295,320 +257,49 @@ export default function InvoicesPage() {
       }
     }
 
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
-    printWindow.opener = null;
-
-    const slotsHtml = Array.from({ length: 4 }).map((_, slotIdx) => {
-      const itemInv = selectedFourInvoices[slotIdx];
-      if (!itemInv) {
-        return `
-          <div class="receipt-slot empty-slot">
-            <div class="empty-slot-text">
-              <span>Potongan Kertas A4 (Kosong)</span>
-            </div>
-          </div>
-        `;
-      }
-
+    const titleStudent = selectedFourInvoices[0]?.student?.name || modalStudentName || "Siswa";
+    const slotItems = selectedFourInvoices.map((itemInv) => {
       const itemTx = itemInv.transactions && itemInv.transactions.length > 0 ? itemInv.transactions[0] : null;
-      const itemAmountText = escapeHtml(formatRupiah(itemInv.amount));
-      const itemTerbilang = escapeHtml(
-        terbilangFunc(itemInv.amount) ? terbilangFunc(itemInv.amount) + " Rupiah" : "Nol Rupiah"
-      );
-      const isOnline = itemTx?.paymentMethod === "MIDTRANS" || (itemTx?.description && itemTx.description.toLowerCase().includes("online")) || Boolean((itemInv as any).midtransOrderId);
-      const itemMethod = escapeHtml(
-        isOnline ? "PORTAL ONLINE (PAKASIR)" : itemTx?.paymentMethod === "TRANSFER" ? "TRANSFER BANK" : "TUNAI LOKET"
-      );
-      const itemDateStr = escapeHtml(
-        itemTx?.date
-          ? new Date(itemTx.date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-          : "-"
-      );
-
-      const periodDesc = escapeHtml(
+      const isOnline =
+        itemTx?.paymentMethod === "MIDTRANS" ||
+        itemTx?.paymentMethod === "DOKU" ||
+        (itemTx?.description && itemTx.description.toLowerCase().includes("online")) ||
+        Boolean((itemInv as any).midtransOrderId);
+      const itemMethod = isOnline
+        ? "PORTAL ONLINE"
+        : itemTx?.paymentMethod === "TRANSFER"
+        ? "TRANSFER BANK"
+        : "TUNAI LOKET";
+      const itemDateStr = itemTx?.date
+        ? new Date(itemTx.date).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })
+        : "-";
+      const periodDesc =
         itemInv.invoiceType === "SPP" || itemInv.invoiceType === "FULLDAY"
           ? `${getInvoiceTypeName(itemInv.invoiceType)} - Bulan ${MONTHS.find((m) => m.value === itemInv.month)?.name} ${itemInv.year}`
-          : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`
-      );
-      const safeInvId = escapeHtml(itemInv.id);
-      const safeStudentNumber = escapeHtml(itemInv.student.studentNumber);
-      const safeStudentName = escapeHtml(itemInv.student.name);
-      const safeParentName = escapeHtml(itemInv.student.parent?.name || "Wali Siswa");
-      const safeParentSignName = escapeHtml(itemInv.student.parent?.name || "Wali Murid");
-      const safeClassName = escapeHtml(itemInv.student.className);
-      const safeUnitName = escapeHtml(getUnitName(itemInv.student.schoolUnitId));
-      const safeCashierName = escapeHtml(user?.name || "Admin Kasir");
+          : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`;
 
-      return `
-        <div class="receipt-slot">
-          <div class="stamp">${itemInv.status === "PAID" ? "LUNAS" : "BELUM LUNAS"}</div>
-          <div class="header">
-            <div>
-              <div class="school-title">Yayasan Al Uswah Terpadu</div>
-              <div class="school-sub">SIKUAT Keuangan Sekolah</div>
-            </div>
-            <div style="text-align: right;">
-              <div class="kw-no">KW-${safeInvId}-${safeStudentNumber}</div>
-              <div class="kw-date">${itemDateStr}</div>
-            </div>
-          </div>
+      return {
+        receiptNo: `KW-${itemInv.id}-${itemInv.student.studentNumber}`,
+        dateStr: itemDateStr,
+        isPaid: itemInv.status === "PAID",
+        parentName: itemInv.student.parent?.name || "Wali Siswa",
+        parentSignName: itemInv.student.parent?.name || "Wali Murid",
+        studentName: itemInv.student.name,
+        studentNumber: itemInv.student.studentNumber,
+        className: itemInv.student.className,
+        unitName: getUnitName(itemInv.student.schoolUnitId),
+        periodDesc,
+        paymentMethodLabel: itemMethod,
+        amount: itemInv.amount,
+        cashierName: user?.name || "Admin Kasir",
+      };
+    });
 
-          <div class="title-banner">KWITANSI PEMBAYARAN</div>
-
-          <div class="row-data">
-            <div class="label">Telah Diterima Dari</div>
-            <div class="value" style="font-weight: 700;">${safeParentName} (Wali ${safeStudentName})</div>
-          </div>
-
-          <div class="row-data">
-            <div class="label">Nama Siswa / NIS</div>
-            <div class="value" style="font-weight: 600;">${safeStudentName} (NIS: ${safeStudentNumber})</div>
-          </div>
-
-          <div class="row-data">
-            <div class="label">Kelas / Unit</div>
-            <div class="value">Kelas ${safeClassName} / Unit ${safeUnitName}</div>
-          </div>
-
-          <div class="row-data">
-            <div class="label">Untuk Pembayaran</div>
-            <div class="value" style="font-weight: 600;">${periodDesc}</div>
-          </div>
-
-          <div class="row-data">
-            <div class="label">Metode Pembayaran</div>
-            <div class="value">
-              <span class="badge-method">${itemMethod}</span>
-            </div>
-          </div>
-
-          <div class="row-data">
-            <div class="label">Jumlah Uang</div>
-            <div class="value" style="font-size: 11px; font-weight: 800; color: #1e3a8a;">${itemAmountText}</div>
-          </div>
-
-          <div class="terbilang-box">
-            Terbilang: ${itemTerbilang}
-          </div>
-
-          <div class="footer-receipt">
-            <div class="signature">
-              <div class="sig-title">Pembayar</div>
-              <div class="sig-name">${safeParentSignName}</div>
-            </div>
-            <div class="signature">
-              <div class="sig-title">Petugas Kasir</div>
-              <div class="sig-name">${safeCashierName}</div>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    const safeTitleStudent = escapeHtml(selectedFourInvoices[0]?.student?.name || modalStudentName || "Siswa");
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Kwitansi Pembayaran A4 (4-in-1) - ${safeTitleStudent}</title>
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;850&display=swap');
-            @page {
-              size: A4 portrait;
-              margin: 3mm;
-            }
-            * {
-              box-sizing: border-box;
-            }
-            html, body {
-              height: 100%;
-              margin: 0;
-              padding: 0;
-              overflow: hidden;
-              font-family: 'Inter', sans-serif;
-              color: #0f172a;
-              background: #fff;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
-            }
-            .a4-grid {
-              width: 200mm;
-              height: 280mm;
-              max-height: 280mm;
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              grid-template-rows: 1fr 1fr;
-              gap: 4mm;
-              margin: 0 auto;
-              page-break-after: avoid;
-              page-break-inside: avoid;
-            }
-            .receipt-slot {
-              border: 1px dashed #64748b;
-              border-radius: 6px;
-              padding: 6px 8px;
-              display: flex;
-              flex-direction: column;
-              justify-content: space-between;
-              position: relative;
-              background: #ffffff;
-              height: 136mm;
-              max-height: 136mm;
-              overflow: hidden;
-            }
-            .empty-slot {
-              border: 1px dashed #cbd5e1;
-              background: #fafafa;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-            }
-            .empty-slot-text {
-              font-size: 9px;
-              font-weight: 600;
-              color: #94a3b8;
-              text-transform: uppercase;
-              letter-spacing: 1px;
-            }
-            .header {
-              display: flex;
-              justify-content: space-between;
-              align-items: flex-start;
-              border-bottom: 1.5px solid #cbd5e1;
-              padding-bottom: 4px;
-              margin-bottom: 4px;
-            }
-            .school-title {
-              font-size: 10px;
-              font-weight: 850;
-              text-transform: uppercase;
-              color: #0f172a;
-              line-height: 1.2;
-            }
-            .school-sub {
-              font-size: 7.5px;
-              color: #64748b;
-              margin-top: 1px;
-            }
-            .kw-no {
-              font-size: 8px;
-              font-weight: 700;
-              color: #0f172a;
-              text-align: right;
-            }
-            .kw-date {
-              font-size: 7.5px;
-              color: #64748b;
-              text-align: right;
-            }
-            .title-banner {
-              text-align: center;
-              font-size: 10px;
-              font-weight: 850;
-              color: #1e3a8a;
-              text-transform: uppercase;
-              letter-spacing: 0.5px;
-              margin: 2px 0 6px 0;
-            }
-            .row-data {
-              display: flex;
-              margin-bottom: 4px;
-              font-size: 8.5px;
-              line-height: 1.3;
-            }
-            .label {
-              width: 95px;
-              font-weight: 600;
-              color: #475569;
-              flex-shrink: 0;
-            }
-            .value {
-              flex: 1;
-              border-bottom: 1px dashed #cbd5e1;
-              padding-bottom: 1px;
-              color: #0f172a;
-            }
-            .terbilang-box {
-              background: #f8fafc;
-              border: 1px solid #e2e8f0;
-              padding: 3px 6px;
-              border-radius: 4px;
-              font-style: italic;
-              font-weight: 600;
-              font-size: 7.5px;
-              color: #334155;
-              margin: 2px 0;
-            }
-            .badge-method {
-              display: inline-block;
-              background: #e0f2fe;
-              color: #0369a1;
-              border: 1px solid #bae6fd;
-              padding: 1px 4px;
-              font-weight: 700;
-              font-size: 7.5px;
-              border-radius: 3px;
-              text-transform: uppercase;
-            }
-            .stamp {
-              position: absolute;
-              bottom: 40px;
-              right: 12px;
-              transform: rotate(-6deg);
-              border: 2px solid #10b981;
-              color: #10b981;
-              font-size: 8.5px;
-              font-weight: 900;
-              padding: 2px 6px;
-              text-transform: uppercase;
-              border-radius: 4px;
-              letter-spacing: 1px;
-              opacity: 0.85;
-            }
-            .footer-receipt {
-              display: flex;
-              justify-content: space-between;
-              margin-top: 6px;
-              padding-top: 2px;
-            }
-            .signature {
-              text-align: center;
-              width: 80px;
-            }
-            .sig-title {
-              font-size: 7.5px;
-              color: #64748b;
-              margin-bottom: 20px;
-            }
-            .sig-name {
-              font-weight: 700;
-              border-top: 1px solid #94a3b8;
-              padding-top: 2px;
-              font-size: 7.5px;
-              color: #0f172a;
-            }
-            @media print {
-              body {
-                padding: 0;
-              }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="a4-grid">
-            ${slotsHtml}
-          </div>
-          
-          <script>
-            window.onload = function() {
-              window.print();
-            }
-          </script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
+    printA4FourSlotReceipt(`Kwitansi Pembayaran A4 (4-in-1) - ${titleStudent}`, slotItems);
   };
 
   return (

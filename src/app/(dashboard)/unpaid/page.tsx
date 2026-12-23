@@ -1,10 +1,9 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
+import { MONTHS, formatRupiah, getMonthName } from "@/lib/formatters";
 import {
   AlertCircle,
   Calendar,
@@ -46,21 +45,6 @@ interface UnpaidStudent {
   totalUnpaidAmount: number;
   totalUnpaidCount: number;
 }
-
-const MONTHS = [
-  { value: 1, name: "Januari" },
-  { value: 2, name: "Februari" },
-  { value: 3, name: "Maret" },
-  { value: 4, name: "April" },
-  { value: 5, name: "Mei" },
-  { value: 6, name: "Juni" },
-  { value: 7, name: "Juli" },
-  { value: 8, name: "Agustus" },
-  { value: 9, name: "September" },
-  { value: 10, name: "Oktober" },
-  { value: 11, name: "November" },
-  { value: 12, name: "Desember" },
-];
 
 const INVOICE_TYPES = [
   { value: "SPP", label: "SPP Bulanan" },
@@ -149,20 +133,8 @@ export default function UnpaidPage() {
     fetchUnpaidInvoices();
   }, [filterInvoiceType, filterYear, filterMonth, filterUnitId, filterClass]);
 
-  const getMonthName = (m: number) => {
-    return MONTHS.find((item) => item.value === m)?.name || m.toString();
-  };
-
   const getInvoiceTypeLabel = (val: string) => {
     return INVOICE_TYPES.find((t) => t.value === val)?.label || val;
-  };
-
-  const formatRupiah = (value: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(value);
   };
 
   const getValidWhatsAppPhone = (raw?: string | null): string | null => {

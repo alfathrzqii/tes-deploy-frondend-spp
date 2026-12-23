@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -41,11 +39,16 @@ export default function DashboardLayout() {
     }
   };
 
-  // Auto logout on inactivity (10 minutes)
+  // Auto logout on inactivity (10 minutes), with throttled mousemove to avoid main-thread churn
   React.useEffect(() => {
-    let timeoutId: any;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let lastActivityAt = 0;
 
     const resetTimer = () => {
+      const now = Date.now();
+      if (now - lastActivityAt < 1000) return;
+      lastActivityAt = now;
+
       if (timeoutId) clearTimeout(timeoutId);
       // 10 minutes of inactivity
       timeoutId = setTimeout(() => {
@@ -54,10 +57,10 @@ export default function DashboardLayout() {
       }, 10 * 60 * 1000);
     };
 
-    // Events to track user activity
-    const events = ["mousedown", "mousemove", "keypress", "scroll", "touchstart"];
+    // Events to track user activity (keydown replaces deprecated keypress)
+    const events = ["mousedown", "mousemove", "keydown", "scroll", "touchstart"] as const;
     events.forEach((event) => {
-      window.addEventListener(event, resetTimer);
+      window.addEventListener(event, resetTimer, { passive: true });
     });
 
     // Start timer on mount
