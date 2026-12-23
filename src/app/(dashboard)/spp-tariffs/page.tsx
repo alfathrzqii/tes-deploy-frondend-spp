@@ -87,6 +87,8 @@ export default function SppTariffsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedTariff, setSelectedTariff] = useState<SppTariff | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
   // Main Tariff Form Fields
   const [formUnitId, setFormUnitId] = useState<number>(1);
@@ -228,7 +230,7 @@ export default function SppTariffsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canManage) return;
+    if (!canManage || isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -242,6 +244,7 @@ export default function SppTariffsPage() {
     const reRegFeeNum = Number(formReRegistrationFee || 0);
     const uniformFeeNum = Number(formUniformFee || 0);
 
+    setIsSubmitting(true);
     try {
       const payload = {
         schoolUnitId: formUnitId,
@@ -263,22 +266,27 @@ export default function SppTariffsPage() {
       fetchTariffs();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan tarif SPP");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (!canManage) return;
+    if (!canManage || deletingKey !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus tarif SPP ini? Siswa yang terdaftar pada angkatan ini mungkin akan terdampak.")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingKey(`spp-${id}`);
     try {
       const response = await api.delete(`/spp-tariffs/${id}`);
       setSuccessMsg(response.data.message || "Tarif SPP berhasil dihapus");
       fetchTariffs();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus tarif SPP");
+    } finally {
+      setDeletingKey(null);
     }
   };
 
@@ -325,7 +333,7 @@ export default function SppTariffsPage() {
 
   const handleExtraSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canManage) return;
+    if (!canManage || isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -349,6 +357,7 @@ export default function SppTariffsPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const payload = {
         schoolUnitId: formExtraUnitId,
@@ -375,22 +384,27 @@ export default function SppTariffsPage() {
       fetchExtraTariffs();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan tarif ekstra & peralatan");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleExtraDelete = async (id: number) => {
-    if (!canManage) return;
+    if (!canManage || deletingKey !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus tarif ekstra & peralatan ini?")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingKey(`extra-${id}`);
     try {
       const response = await api.delete(`/extra-equipment-tariffs/${id}`);
       setSuccessMsg(response.data.message || "Tarif ekstra & peralatan berhasil dihapus");
       fetchExtraTariffs();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus tarif");
+    } finally {
+      setDeletingKey(null);
     }
   };
 
@@ -415,7 +429,7 @@ export default function SppTariffsPage() {
 
   const handleSdSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canManage) return;
+    if (!canManage || isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -429,6 +443,7 @@ export default function SppTariffsPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const payload = {
         name: formSdName.trim(),
@@ -446,22 +461,27 @@ export default function SppTariffsPage() {
       fetchSdExtras();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan ekskul SD");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleSdDelete = async (id: number) => {
-    if (!canManage) return;
+    if (!canManage || deletingKey !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus ekskul SD ini?")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingKey(`sd-${id}`);
     try {
       const response = await api.delete(`/sd-extracurriculars/${id}`);
       setSuccessMsg(response.data.message || "Ekskul SD berhasil dihapus");
       fetchSdExtras();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus ekskul SD");
+    } finally {
+      setDeletingKey(null);
     }
   };
 
@@ -488,7 +508,7 @@ export default function SppTariffsPage() {
 
   const handleFulldaySave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canManage) return;
+    if (!canManage || isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -498,6 +518,7 @@ export default function SppTariffsPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const payload = {
         schoolUnitId: formFulldayUnitId,
@@ -523,22 +544,27 @@ export default function SppTariffsPage() {
       } else {
         setError(serverMsg || "Gagal menyimpan tarif Fullday");
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleFulldayDelete = async (id: number) => {
-    if (!canManage) return;
+    if (!canManage || deletingKey !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus tarif Fullday ini?")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingKey(`fullday-${id}`);
     try {
       const response = await api.delete(`/fullday-tariffs/${id}`);
       setSuccessMsg(response.data.message || "Tarif Fullday berhasil dihapus");
       fetchFulldayTariffs();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus tarif Fullday");
+    } finally {
+      setDeletingKey(null);
     }
   };
 
@@ -1118,9 +1144,10 @@ export default function SppTariffsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {modalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
+                  {isSubmitting ? "Menyimpan..." : modalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
@@ -1309,9 +1336,10 @@ export default function SppTariffsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {extraModalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
+                  {isSubmitting ? "Menyimpan..." : extraModalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
@@ -1372,9 +1400,10 @@ export default function SppTariffsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {sdModalMode === "create" ? "Tambah Ekskul" : "Simpan Perubahan"}
+                  {isSubmitting ? "Menyimpan..." : sdModalMode === "create" ? "Tambah Ekskul" : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
@@ -1444,9 +1473,10 @@ export default function SppTariffsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Simpan
+                  {isSubmitting ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>
             </form>

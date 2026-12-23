@@ -72,6 +72,8 @@ export default function StudentsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
 
   // CSV Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -266,6 +268,7 @@ export default function StudentsPage() {
   };
 
   const handleUpdateStatus = async (id: number, newStatus: "ACTIVE" | "CANCELED") => {
+    if (actionLoadingId !== null) return;
     const actionText = newStatus === "CANCELED"
       ? "membatalkan pendaftaran siswa ini? Semua tagihan PENDING milik siswa ini akan otomatis dihapus."
       : "mengaktifkan kembali siswa ini?";
@@ -276,17 +279,21 @@ export default function StudentsPage() {
 
     setError(null);
     setSuccessMsg(null);
+    setActionLoadingId(id);
     try {
       const response = await api.put(`/students/${id}`, { status: newStatus });
       setSuccessMsg(response.data.message || "Status siswa berhasil diperbarui");
       fetchStudents();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal memperbarui status siswa");
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -296,6 +303,7 @@ export default function StudentsPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       if (modalMode === "create") {
         if (formNis.trim().length < 3 || formNis.trim().length > 50) {
@@ -354,15 +362,19 @@ export default function StudentsPage() {
       } else {
         setError(serverMsg || "Gagal menyimpan data siswa");
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
+    if (actionLoadingId !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus data siswa ini? Semua invoice/tagihan terkait akan terpengaruh.")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setActionLoadingId(id);
     try {
       const response = await api.delete(`/students/${id}`);
       setSuccessMsg(response.data.message || "Data siswa berhasil dihapus");
@@ -370,6 +382,8 @@ export default function StudentsPage() {
       fetchMasterStudentsForClasses();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus data siswa");
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -1401,7 +1415,19 @@ export default function StudentsPage() {
                 ) : (
                   <select
                     value={formUnitId}
-                    onChange={(e) => setFormUnitId(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextUnitId = Number(e.target.value);
+                      setFormUnitId(nextUnitId);
+                      setFormClassName("");
+                      if (nextUnitId !== 3) {
+                        setFormSdExtracurricularIds([]);
+                      }
+                      if (nextUnitId !== 1 && nextUnitId !== 2) {
+                        setFormIsFullday(false);
+                        setFormDiscountEquipment(0);
+                        setFormDiscountExtracurricular(0);
+                      }
+                    }}
                     className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                   >
                     {SCHOOL_UNITS.map((u) => (
@@ -1594,16 +1620,22 @@ export default function StudentsPage() {
               <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
+                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {modalMode === "create" ? "Daftarkan Siswa" : "Simpan Perubahan"}
+                  {isSubmitting
+                    ? "Menyimpan..."
+                    : modalMode === "create"
+                    ? "Daftarkan Siswa"
+                    : "Simpan Perubahan"}
                 </button>
               </div>
             </form>

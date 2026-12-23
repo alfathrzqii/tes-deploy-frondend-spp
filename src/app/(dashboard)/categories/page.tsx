@@ -38,6 +38,8 @@ export default function CategoriesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   // Form Fields
   const [formName, setFormName] = useState("");
@@ -83,6 +85,7 @@ export default function CategoriesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -97,6 +100,7 @@ export default function CategoriesPage() {
       schoolUnitId: formUnitId === "global" ? null : Number(formUnitId),
     };
 
+    setIsSubmitting(true);
     try {
       if (modalMode === "create") {
         const response = await api.post("/categories", payload);
@@ -113,21 +117,27 @@ export default function CategoriesPage() {
       fetchCategories();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan data kategori");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
+    if (deletingId !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus kategori keuangan ini? Tindakan ini tidak dapat dibatalkan.")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingId(id);
     try {
       const response = await api.delete(`/categories/${id}`);
       setSuccessMsg(response.data.message || "Kategori berhasil dihapus");
       fetchCategories();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus kategori");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -244,7 +254,8 @@ export default function CategoriesPage() {
                           </button>
                           <button
                             onClick={() => handleDelete(category.id)}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors"
+                            disabled={deletingId !== null}
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors disabled:opacity-40"
                             title="Hapus Kategori"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -346,16 +357,22 @@ export default function CategoriesPage() {
               <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors"
+                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors disabled:opacity-50"
                 >
-                  {modalMode === "create" ? "Tambah Kategori" : "Simpan Perubahan"}
+                  {isSubmitting
+                    ? "Menyimpan..."
+                    : modalMode === "create"
+                    ? "Tambah Kategori"
+                    : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
