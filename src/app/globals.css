@@ -1,8 +1,44 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(html:not(.dark), html:not(.dark) *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
+}
+
+@theme {
+  /* Custom intermediate shade tokens used across SIKUAT components */
+  --color-slate-350: #b0becf;
+  --color-slate-450: #7c8ba1;
+  --color-slate-550: #55647a;
+  --color-slate-650: #3d4b5f;
+  --color-slate-750: #283447;
+  --color-slate-850: #131e35;
+
+  --color-indigo-450: #7277f5;
+  --color-indigo-550: #5956eb;
+  --color-indigo-650: #493fd8;
+  --color-indigo-750: #3d34b5;
+  --color-indigo-850: #342f92;
+
+  --color-emerald-450: #22c98e;
+  --color-emerald-650: #05855c;
+
+  --color-amber-405: #fbbe24;
+  --color-amber-450: #f8ae17;
+
+  --color-rose-350: #fd8b9b;
+  --color-rose-450: #f85772;
+  --color-rose-455: #f6516d;
+
+  --color-violet-450: #9972fa;
+  --color-violet-650: #7333e1;
+
+  --color-sky-450: #22b2f1;
+  --color-purple-450: #b46ef9;
+  --color-blue-450: #4d93fb;
 }
 
 @theme inline {
@@ -21,16 +57,19 @@ body {
 
 /* Default state: Light mode colors for slate override */
 html:not(.dark) {
-  --color-slate-550: #475569;
   --color-slate-50: #0f172a;
   --color-slate-100: #0f172a; /* Darker headings */
   --color-slate-200: #1e293b; /* Darker subtitles */
   --color-slate-300: #334155; /* Darker text */
+  --color-slate-350: #3f4e63;
   --color-slate-400: #475569; /* Darker secondary labels */
+  --color-slate-450: #55647a;
   --color-slate-500: #64748b; /* Darker muted text */
-  --color-slate-650: #64748b;
+  --color-slate-550: #475569;
   --color-slate-600: #94a3b8;
+  --color-slate-650: #64748b;
   --color-slate-700: #cbd5e1;
+  --color-slate-750: #cbd5e1;
   --color-slate-800: #cbd5e1; /* Darker border color for clear lines */
   --color-slate-850: #e2e8f0; /* Lighter border line */
   --color-slate-900: #ffffff;
@@ -46,11 +85,15 @@ html.dark {
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
   --color-slate-300: #cbd5e1;
+  --color-slate-350: #b0becf;
   --color-slate-400: #94a3b8;
+  --color-slate-450: #7c8ba1;
   --color-slate-500: #64748b;
-  --color-slate-650: #475569;
+  --color-slate-550: #55647a;
   --color-slate-600: #475569;
+  --color-slate-650: #3d4b5f;
   --color-slate-700: #334155;
+  --color-slate-750: #283447;
   --color-slate-800: #1e293b;
   --color-slate-850: #131e35;
   --color-slate-900: #0f172a;
@@ -70,6 +113,7 @@ html:not(.dark) button.text-white,
 html:not(.dark) a.text-white,
 html:not(.dark) .bg-indigo-500 .text-white,
 html:not(.dark) .bg-indigo-600 .text-white,
+html:not(.dark) .bg-indigo-650 .text-white,
 html:not(.dark) .bg-emerald-500 .text-white,
 html:not(.dark) .bg-emerald-600 .text-white,
 html:not(.dark) .bg-red-500 .text-white,
@@ -78,6 +122,7 @@ html:not(.dark) .bg-violet-600 .text-white,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-tr .text-white,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-r .text-white,
 html:not(.dark) .bg-indigo-600 *,
+html:not(.dark) .bg-indigo-650 *,
 html:not(.dark) .bg-indigo-500 *,
 html:not(.dark) .bg-emerald-500 *,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-tr *,
