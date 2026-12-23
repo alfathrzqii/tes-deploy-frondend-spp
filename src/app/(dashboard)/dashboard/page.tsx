@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -31,7 +29,13 @@ import {
   Printer,
 } from "lucide-react";
 import { printOfficialReceipt } from "@/lib/receiptPrinter";
-import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
+import {
+  IS_PAYMENT_GATEWAY_MAINTENANCE,
+  MANUAL_TRANSFER_CONFIG,
+  PAYMENT_GATEWAY_PROVIDER,
+  buildAdminWhatsAppUrl,
+} from "@/lib/paymentConfig";
+import LocalQrCode from "@/components/LocalQrCode";
 
 interface RecentTransaction {
   id: number;
@@ -325,11 +329,11 @@ export default function DashboardPage() {
       `- *Nominal:* ${amountStr}\n\n` +
       `Berikut saya lampirkan bukti transfer. Terima kasih.`;
 
-    return `https://wa.me/6289678331076?text=${encodeURIComponent(message)}`;
+    return buildAdminWhatsAppUrl(message);
   };
 
   const handleWhatsAppRedirect = () => {
-    window.open(getWhatsAppLink(), "_blank");
+    window.open(getWhatsAppLink(), "_blank", "noopener,noreferrer");
   };
 
   const copyToClipboard = (text: string) => {
@@ -1266,14 +1270,14 @@ export default function DashboardPage() {
                         {pakasirLoading ? (
                           <div className="py-8 flex flex-col items-center justify-center gap-2">
                             <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-                            <span className="text-[11px] text-slate-500 font-medium">Membuat Transaksi QRIS Pakasir...</span>
+                            <span className="text-[11px] text-slate-500 font-medium">Membuat Transaksi QRIS {PAYMENT_GATEWAY_PROVIDER}...</span>
                           </div>
                         ) : pakasirData?.payment?.payment_number ? (
                           <>
                             <div className="p-2 bg-white border border-slate-200 rounded-xl shadow-sm">
-                              <img
-                                src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(pakasirData.payment.payment_number)}`}
-                                alt="QRIS Pakasir"
+                              <LocalQrCode
+                                value={pakasirData.payment.payment_number}
+                                alt={`QRIS ${PAYMENT_GATEWAY_PROVIDER}`}
                                 className="w-44 h-44 object-contain mx-auto"
                               />
                             </div>
@@ -1298,7 +1302,7 @@ export default function DashboardPage() {
                         {pakasirLoading ? (
                           <div className="py-8 flex flex-col items-center justify-center gap-2">
                             <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-                            <span className="text-[11px] text-slate-500 font-medium">Membuat Virtual Account Pakasir...</span>
+                            <span className="text-[11px] text-slate-500 font-medium">Membuat Virtual Account {PAYMENT_GATEWAY_PROVIDER}...</span>
                           </div>
                         ) : (
                           <>
@@ -1344,16 +1348,16 @@ export default function DashboardPage() {
                         <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1.5">
                           <div className="flex justify-between items-center pb-1.5 border-b border-slate-100 text-[11px]">
                             <span className="text-slate-400">Bank</span>
-                            <span className="font-bold text-slate-850">BSI (Bank Syariah Indonesia)</span>
+                            <span className="font-bold text-slate-850">{MANUAL_TRANSFER_CONFIG.bankName}</span>
                           </div>
                           <div className="flex justify-between items-center pb-1.5 border-b border-slate-100 text-[11px]">
                             <span className="text-slate-400">Nomor Rekening</span>
                             <div className="flex items-center gap-1">
                               <span className="font-mono font-bold text-slate-850 tracking-wide">
-                                7356970432
+                                {MANUAL_TRANSFER_CONFIG.accountNumber}
                               </span>
                               <button
-                                onClick={() => copyToClipboard("7356970432")}
+                                onClick={() => copyToClipboard(MANUAL_TRANSFER_CONFIG.accountNumber)}
                                 className="text-indigo-650 hover:text-indigo-850 p-0.5 flex items-center gap-0.5 cursor-pointer font-bold"
                               >
                                 {copied ? (
@@ -1369,11 +1373,11 @@ export default function DashboardPage() {
                           </div>
                           <div className="flex justify-between items-center text-[11px]">
                             <span className="text-slate-400">Atas Nama</span>
-                            <span className="font-bold text-slate-850">Yayasan Al-Uswah</span>
+                            <span className="font-bold text-slate-850">{MANUAL_TRANSFER_CONFIG.accountHolder}</span>
                           </div>
                         </div>
                         <p className="text-[9px] text-slate-500 leading-normal">
-                          Silakan transfer ke rekening BSI di atas. Setelah transfer, klik tombol di bawah untuk mengirimkan bukti transfer via WhatsApp ke admin sekolah agar diverifikasi.
+                          Silakan transfer ke rekening {MANUAL_TRANSFER_CONFIG.bankShortName} di atas. Setelah transfer, klik tombol di bawah untuk mengirimkan bukti transfer via WhatsApp ke admin sekolah agar diverifikasi.
                         </p>
                       </div>
                     ) : null}
