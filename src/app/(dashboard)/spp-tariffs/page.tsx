@@ -138,8 +138,7 @@ export default function SppTariffsPage() {
   const [formFulldayFee, setFormFulldayFee] = useState<string>("");
 
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
-  const isUnitAdmin = user?.role === "UNIT_ADMIN";
-  const canManage = isSuperAdmin || isUnitAdmin;
+  const canManage = isSuperAdmin;
 
   const fetchTariffs = async () => {
     setLoading(true);
