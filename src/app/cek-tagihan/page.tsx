@@ -54,7 +54,7 @@ interface Invoice {
   baseAmount: number;
   discountApplied: number;
   amount: number;
-  status: "PENDING" | "PAID";
+  status: "PENDING" | "PARTIALLY_PAID" | "PAID" | "VOID";
   midtransOrderId: string | null;
 }
 
@@ -256,15 +256,26 @@ export default function CekTagihanPage() {
 
   // Auto-refetch when selectedYear changes and student is searched
   useEffect(() => {
-    if (student && studentNumber.trim()) {
-      api.get(`/invoices/student/${studentNumber.trim()}?year=${selectedYear}`)
-        .then((res) => {
-          if (res.data.success && res.data.data) {
-            setInvoices(res.data.data);
-          }
-        })
-        .catch((err) => console.error("Gagal update invoice per tahun", err));
-    }
+    setCheckedKeys([]);
+    if (!student || !studentNumber.trim()) return;
+
+    let cancelled = false;
+    api
+      .get(`/invoices/student/${encodeURIComponent(studentNumber.trim())}?year=${selectedYear}`)
+      .then((res) => {
+        if (!cancelled && res.data.success && res.data.data) {
+          setInvoices(res.data.data);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("Gagal update invoice per tahun", err);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedYear]);
 
   const fetchPakasirTransaction = async (method: string, targetInvoices: Invoice[]) => {
@@ -331,7 +342,7 @@ export default function CekTagihanPage() {
   const handleOpenSnapBatch = () => {
     const selected = invoices.filter((inv) => {
       const key = `${inv.invoiceType}-${inv.month}-${inv.year}`;
-      return checkedKeys.includes(key) && inv.status === "PENDING";
+      return checkedKeys.includes(key) && (inv.status === "PENDING" || inv.status === "PARTIALLY_PAID");
     });
     if (selected.length === 0) return;
     setSelectedInvoice(selected[0]);
@@ -525,54 +536,6 @@ export default function CekTagihanPage() {
     };
   }, [checkoutStep, pakasirData, paymentMethod, manualExpiredAt]);
 
-  const handleSimulatePayment = async () => {
-    if (selectedInvoicesList.length === 0) return;
-
-    setProcessingPayment(true);
-    try {
-      const payload = {
-        studentNumber: student?.studentNumber || studentNumber,
-        invoices: selectedInvoicesList.map((inv) => ({
-          month: inv.month,
-          year: inv.year,
-          invoiceType: inv.invoiceType,
-        })),
-      };
-
-      const response = await api.post("/invoices/pay-online-simulated", payload);
-
-      if (response.data.success) {
-        setPaymentSuccess(true);
-        // Refresh invoice list
-        const updatedInvoices = invoices.map((inv) => {
-          const isPart = selectedInvoicesList.some(
-            (sel) =>
-              sel.invoiceType === inv.invoiceType &&
-              sel.month === inv.month &&
-              sel.year === inv.year
-          );
-          if (isPart) {
-            return {
-              ...inv,
-              status: "PAID" as const,
-              midtransOrderId: response.data.data.midtransOrderId,
-            };
-          }
-          return inv;
-        });
-        setInvoices(updatedInvoices);
-        setCheckedKeys([]);
-      } else {
-        alert(response.data.message || "Gagal memproses pembayaran");
-      }
-    } catch (err: any) {
-      console.error(err);
-      alert(err.response?.data?.message || "Gagal memproses simulasi pembayaran");
-    } finally {
-      setProcessingPayment(false);
-    }
-  };
-
   const getWhatsAppLink = () => {
     if (selectedInvoicesList.length === 0) return "#";
     const studentName = student?.name || "Siswa";
@@ -610,7 +573,7 @@ export default function CekTagihanPage() {
   };
 
   const handleWhatsAppRedirect = () => {
-    window.open(getWhatsAppLink(), "_blank");
+    window.open(getWhatsAppLink(), "_blank", "noopener,noreferrer");
   };
 
   const fallbackDirectDownload = async (url: string) => {
@@ -626,7 +589,7 @@ export default function CekTagihanPage() {
       document.body.removeChild(link);
       URL.revokeObjectURL(blobUrl);
     } catch {
-      window.open(url, "_blank");
+      window.open(url, "_blank", "noopener,noreferrer");
     }
   };
 
