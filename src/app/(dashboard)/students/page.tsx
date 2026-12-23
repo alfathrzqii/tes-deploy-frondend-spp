@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
+import { exportToCsv } from "@/lib/csvExporter";
 import * as XLSX from "xlsx";
 import {
   Plus,
@@ -723,8 +724,19 @@ export default function StudentsPage() {
 
   // Client-side CSV export
   const handleExportCsv = () => {
-    const headers = ["NIS", "Nama Siswa", "Kelas", "Unit Sekolah", "Angkatan", "Diskon SPP (%)", "Tanggal Lahir", "Nama Wali", "No HP Wali", "Email Wali"];
-    const rows = students.map(s => [
+    const headers = [
+      "NIS",
+      "Nama Siswa",
+      "Kelas",
+      "Unit Sekolah",
+      "Angkatan",
+      "Diskon SPP (Rp)",
+      "Tanggal Lahir",
+      "Nama Wali",
+      "No HP Wali",
+      "Email Wali",
+    ];
+    const rows = students.map((s) => [
       s.studentNumber,
       s.name,
       s.className,
@@ -732,22 +744,12 @@ export default function StudentsPage() {
       s.enrollmentYear,
       s.discountAmount,
       s.birthDate || "",
-      s.parent.name,
-      s.parent.phoneNumber || "",
-      s.parent.email || ""
+      s.parent?.name || "",
+      s.parent?.phoneNumber || "",
+      s.parent?.email || "",
     ]);
 
-    // Create CSV content
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.map(val => `"${val.toString().replace(/"/g, '""')}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Data_Siswa_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCsv(`Data_Siswa_${new Date().toISOString().split("T")[0]}.csv`, headers, rows);
   };
 
   const getUnitName = (unitId: number) => {
