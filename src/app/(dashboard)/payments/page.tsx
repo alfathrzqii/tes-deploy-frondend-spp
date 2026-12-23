@@ -339,9 +339,8 @@ export default function PaymentsPage() {
       );
 
       if (match) {
+        // useEffect([foundStudent, selectedYear]) will automatically fetch invoices once foundStudent updates
         setFoundStudent(match);
-        // Fetch existing invoices for student for selected year
-        fetchStudentInvoices(match.studentNumber, selectedYear);
       } else {
         setError("Siswa dengan Nomor Induk tersebut tidak ditemukan");
       }

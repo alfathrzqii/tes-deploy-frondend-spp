@@ -87,6 +87,7 @@ export default function InvoicesPage() {
 
   // Filter States
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
   const [schoolUnitId, setSchoolUnitId] = useState("");
   const [month, setMonth] = useState("");
@@ -99,6 +100,15 @@ export default function InvoicesPage() {
   const [totalItems, setTotalItems] = useState(0);
   const limit = 20;
 
+  // Debounce search input (300ms) and reset page cleanly without double-fetching
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const fetchInvoices = async () => {
     setLoading(true);
     setError(null);
@@ -109,7 +119,7 @@ export default function InvoicesPage() {
         year: year ? parseInt(year) : undefined,
       };
 
-      if (search) params.search = search;
+      if (debouncedSearch) params.search = debouncedSearch;
       if (status) params.status = status;
       if (invoiceType) params.invoiceType = invoiceType;
       if (month) params.month = parseInt(month);
@@ -134,6 +144,7 @@ export default function InvoicesPage() {
   const [syncLoading, setSyncLoading] = useState(false);
   const [payModalInvoice, setPayModalInvoice] = useState<Invoice | null>(null);
   const [payModalSubmitting, setPayModalSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const handleSyncPakasir = async () => {
     setSyncLoading(true);
@@ -151,12 +162,8 @@ export default function InvoicesPage() {
   };
 
   useEffect(() => {
-    setPage(1);
-  }, [search, status, invoiceType, schoolUnitId, month, year]);
-
-  useEffect(() => {
     fetchInvoices();
-  }, [page, search, status, invoiceType, schoolUnitId, month, year]);
+  }, [page, debouncedSearch, status, invoiceType, schoolUnitId, month, year]);
 
   const handleUpdateStatus = async (id: number, targetStatus: "PAID" | "PENDING", paymentMethod: "CASH" | "TRANSFER" = "CASH") => {
     if (targetStatus === "PENDING") {
@@ -186,16 +193,20 @@ export default function InvoicesPage() {
   };
 
   const handleDeleteInvoice = async (id: number) => {
+    if (deletingId !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus tagihan ini beserta semua transaksi kas terkait secara permanen?")) return;
 
     setError(null);
     setSuccessMsg(null);
+    setDeletingId(id);
     try {
       await api.delete(`/invoices/${id}`);
       setSuccessMsg("Tagihan berhasil dihapus dari database");
       fetchInvoices();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus tagihan");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -232,7 +243,7 @@ export default function InvoicesPage() {
   const openPrintModalForInvoice = async (inv: Invoice) => {
     setModalStudentName(inv.student.name);
     try {
-      const res = await api.get(`/invoices/student/${inv.student.studentNumber}`);
+      const res = await api.get(`/invoices/student/${inv.student.studentNumber}?year=${inv.year}`);
       const fetchedInvs: Invoice[] = res.data.data || [];
       setModalStudentInvoices(fetchedInvs.length > 0 ? fetchedInvs : [inv]);
       
@@ -678,7 +689,10 @@ export default function InvoicesPage() {
             <label className="font-semibold text-slate-400 block">Jenis Tagihan</label>
             <select
               value={invoiceType}
-              onChange={(e) => setInvoiceType(e.target.value)}
+              onChange={(e) => {
+                setInvoiceType(e.target.value);
+                setPage(1);
+              }}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="">Semua Jenis</option>
@@ -698,7 +712,10 @@ export default function InvoicesPage() {
               <label className="font-semibold text-slate-400 block">Unit Sekolah</label>
               <select
                 value={schoolUnitId}
-                onChange={(e) => setSchoolUnitId(e.target.value)}
+                onChange={(e) => {
+                  setSchoolUnitId(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
               >
                 <option value="">Semua Unit</option>
@@ -716,7 +733,10 @@ export default function InvoicesPage() {
             <label className="font-semibold text-slate-400 block">Bulan</label>
             <select
               value={month}
-              onChange={(e) => setMonth(e.target.value)}
+              onChange={(e) => {
+                setMonth(e.target.value);
+                setPage(1);
+              }}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="">Semua Bulan</option>
@@ -736,7 +756,10 @@ export default function InvoicesPage() {
               min="2000"
               max="9999"
               value={year}
-              onChange={(e) => setYear(e.target.value)}
+              onChange={(e) => {
+                setYear(e.target.value);
+                setPage(1);
+              }}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
             />
           </div>
@@ -746,7 +769,10 @@ export default function InvoicesPage() {
             <label className="font-semibold text-slate-400 block">Status Bayar</label>
             <select
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="">Semua Status</option>
