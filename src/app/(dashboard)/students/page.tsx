@@ -131,9 +131,11 @@ export default function StudentsPage() {
   };
 
   useEffect(() => {
-    fetchMasterStudentsForClasses();
-    fetchSdExtras();
-  }, []);
+    if (!isWaliKelas) {
+      fetchMasterStudentsForClasses();
+      fetchSdExtras();
+    }
+  }, [isWaliKelas]);
 
   // Reset filterClass whenever filterUnitId changes
   useEffect(() => {
@@ -527,32 +529,32 @@ export default function StudentsPage() {
           }
         }
 
-        // Clean and parse SPP amount
+        // Clean and parse SPP amount (no hardcoded fallback)
         let cleanSppStr = rawSpp ? rawSpp.toString().trim() : "";
         if (cleanSppStr.endsWith(",00") || cleanSppStr.endsWith(".00")) {
           cleanSppStr = cleanSppStr.slice(0, -3);
         }
-        const sppAmount = Number(cleanSppStr.replace(/[\.,]/g, "")) || 185000;
+        const sppAmount = Number(cleanSppStr.replace(/[^\d]/g, "")) || 0;
 
-        // Parse discount amount
+        // Parse discount amount in Rupiah (Rp); only convert percentage when "%" or "kakak beradik" is explicit and sppAmount > 0
         let discountAmount = 0;
         if (rawDiscount) {
           const valStr = rawDiscount.toString().trim().toLowerCase();
           if (valStr.includes("beradik") || valStr.includes("kakak")) {
-            discountAmount = Math.round(sppAmount * 0.1);
+            discountAmount = sppAmount > 0 ? Math.round(sppAmount * 0.1) : 0;
+          } else if (valStr.includes("%")) {
+            const pctVal = parseFloat(valStr.replace(/[^0-9.,]/g, "").replace(",", "."));
+            if (!isNaN(pctVal) && pctVal > 0 && sppAmount > 0) {
+              discountAmount = Math.round(sppAmount * (pctVal / 100));
+            }
           } else {
             let cleanDiscountStr = valStr;
             if (cleanDiscountStr.endsWith(",00") || cleanDiscountStr.endsWith(".00")) {
               cleanDiscountStr = cleanDiscountStr.slice(0, -3);
             }
-            // Remove dots and commas to handle thousand separators
-            const numVal = parseFloat(cleanDiscountStr.replace(/[\.,]/g, ""));
-            if (!isNaN(numVal)) {
-              if (numVal <= 100) {
-                discountAmount = Math.round(sppAmount * (numVal / 100));
-              } else {
-                discountAmount = Math.round(numVal);
-              }
+            const numVal = parseFloat(cleanDiscountStr.replace(/[^\d]/g, ""));
+            if (!isNaN(numVal) && numVal > 0) {
+              discountAmount = Math.round(numVal);
             }
           }
         }
@@ -809,10 +811,12 @@ export default function StudentsPage() {
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
             <Users className="w-5 h-5 text-indigo-400" />
-            Daftar Siswa {isWaliKelas && `Bimbingan Kelas ${user?.className}`}
+            Daftar Siswa {isWaliKelas && `Bimbingan Kelas ${user?.className || "-"}`}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Manajemen pendaftaran siswa baru, wali murid, tanggal lahir (password default), dan migrasi kelas.
+            {isWaliKelas
+              ? "Mode baca saja (read-only) untuk memantau daftar siswa bimbingan dan kontak wali kelas Anda."
+              : "Manajemen pendaftaran siswa baru, wali murid, tanggal lahir (password default), dan migrasi kelas."}
           </p>
         </div>
 
@@ -841,13 +845,15 @@ export default function StudentsPage() {
             </button>
           )}
 
-          <button
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Pendaftaran Baru
-          </button>
+          {!isWaliKelas && (
+            <button
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Pendaftaran Baru
+            </button>
+          )}
         </div>
       </div>
 
@@ -867,38 +873,40 @@ export default function StudentsPage() {
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-800 gap-6 text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab("active")}
-          className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
-            activeTab === "active"
-              ? "border-indigo-500 text-indigo-400 font-bold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          Siswa Aktif
-        </button>
-        <button
-          onClick={() => setActiveTab("ppdb")}
-          className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
-            activeTab === "ppdb"
-              ? "border-indigo-500 text-indigo-400 font-bold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          Calon Siswa (PPDB)
-        </button>
-        <button
-          onClick={() => setActiveTab("canceled")}
-          className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
-            activeTab === "canceled"
-              ? "border-indigo-500 text-indigo-400 font-bold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          Siswa Batal / Gagal Bayar
-        </button>
-      </div>
+      {!isWaliKelas && (
+        <div className="flex border-b border-slate-800 gap-6 text-xs font-semibold">
+          <button
+            onClick={() => setActiveTab("active")}
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+              activeTab === "active"
+                ? "border-indigo-500 text-indigo-400 font-bold"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Siswa Aktif
+          </button>
+          <button
+            onClick={() => setActiveTab("ppdb")}
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+              activeTab === "ppdb"
+                ? "border-indigo-500 text-indigo-400 font-bold"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Calon Siswa (PPDB)
+          </button>
+          <button
+            onClick={() => setActiveTab("canceled")}
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+              activeTab === "canceled"
+                ? "border-indigo-500 text-indigo-400 font-bold"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Siswa Batal / Gagal Bayar
+          </button>
+        </div>
+      )}
 
       {/* Filters and search area */}
       <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
@@ -1009,7 +1017,7 @@ export default function StudentsPage() {
                   <th className="px-6 py-4">Unit / Kelas / Status</th>
                   <th className="px-6 py-4">Detail Potongan (Diskon)</th>
                   <th className="px-6 py-4">Wali Murid (Parent)</th>
-                  <th className="px-6 py-4 text-right">Aksi</th>
+                  {!isWaliKelas && <th className="px-6 py-4 text-right">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -1107,41 +1115,43 @@ export default function StudentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="inline-flex gap-2">
-                        {student.status === "ACTIVE" ? (
+                    {!isWaliKelas && (
+                      <td className="px-6 py-4 text-right">
+                        <div className="inline-flex gap-2">
+                          {student.status === "ACTIVE" ? (
+                            <button
+                              onClick={() => handleUpdateStatus(student.id, "CANCELED")}
+                              className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/20 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              title="Batalkan Pendaftaran"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleUpdateStatus(student.id, "ACTIVE")}
+                              className="p-1.5 rounded-lg border border-slate-800 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                              title="Aktifkan Kembali"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
-                            onClick={() => handleUpdateStatus(student.id, "CANCELED")}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/20 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
-                            title="Batalkan Pendaftaran"
+                            onClick={() => openEditModal(student)}
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            title="Edit Siswa"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" />
                           </button>
-                        ) : (
                           <button
-                            onClick={() => handleUpdateStatus(student.id, "ACTIVE")}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
-                            title="Aktifkan Kembali"
+                            onClick={() => handleDelete(student.id)}
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                            title="Hapus Siswa"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                        <button
-                          onClick={() => openEditModal(student)}
-                          className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                          title="Edit Siswa"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(student.id)}
-                          className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
-                          title="Hapus Siswa"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -1175,7 +1185,7 @@ export default function StudentsPage() {
                 <li>Kolom yang dibaca: <b>Nama Siswa</b>, <b>Kelas</b>, <b>Nama Orang Tua</b>, <b>Telp</b>, <b>Besaran spp</b>, <b>Diskon spp</b>, dan <b>NISN/NIS</b> (opsional).</li>
                 <li>Jika <b>NISN/NIS</b> kosong, NIS akan otomatis digenerate (contoh: `1001`).</li>
                 <li>Jika <b>No. Telp Wali</b> kosong, nomor dummy unik akan otomatis dibuatkan.</li>
-                <li>Diskon SPP berupa teks seperti <i>"kakak beradik"</i> akan otomatis divalidasi ke 10%, sedangkan nominal (seperti 85.000) akan dikonversi ke persentase secara otomatis.</li>
+                <li>Diskon SPP disimpan dalam satuan <b>Rupiah (Rp)</b> (contoh: <code>25000</code> atau <code>50.000</code>). Nilai persentase (mis. <code>10%</code> atau <i>"kakak beradik"</i>) dikonversi otomatis ke Rupiah jika kolom <b>Besaran SPP</b> ikut diisi.</li>
               </ul>
             </div>
 
@@ -1226,7 +1236,7 @@ export default function StudentsPage() {
                           <th className="pb-1 font-semibold">Kelas</th>
                           <th className="pb-1 font-semibold">Nama Wali</th>
                           <th className="pb-1 font-semibold">No HP</th>
-                          <th className="pb-1 font-semibold">Diskon</th>
+                          <th className="pb-1 font-semibold">Diskon (Rp)</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1237,7 +1247,7 @@ export default function StudentsPage() {
                             <td className="py-1">{row.kelas}</td>
                             <td className="py-1 max-w-[100px] truncate text-slate-300">{row.nama_ortu}</td>
                             <td className="py-1 font-mono">{row.hp_ortu}</td>
-                            <td className="py-1 text-amber-400 font-bold">{row.diskon}%</td>
+                            <td className="py-1 text-amber-400 font-bold">{formatRupiah(Number(row.diskon || 0))}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1405,13 +1415,16 @@ export default function StudentsPage() {
 
               {/* Student birthdate field */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tanggal Lahir Siswa (Password Wali default)</label>
+                <label className="font-semibold text-slate-300">Tanggal Lahir Siswa (Password default wali: DDMMYYYY)</label>
                 <input
                   type="date"
                   value={formBirthDate}
                   onChange={(e) => setFormBirthDate(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 />
+                <p className="text-[10px] text-slate-500">
+                  Digunakan sebagai password awal akun wali baru (format DDMMYYYY). Jika dikosongkan, fallback ke <code>parent123</code>.
+                </p>
               </div>
 
               {/* Enrollment Year field */}
