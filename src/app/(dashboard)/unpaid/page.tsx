@@ -165,12 +165,21 @@ export default function UnpaidPage() {
     }).format(value);
   };
 
+  const getValidWhatsAppPhone = (raw?: string | null): string | null => {
+    if (!raw) return null;
+    let digits = raw.trim().replace(/[^0-9]/g, "");
+    if (digits.startsWith("0")) {
+      digits = "62" + digits.slice(1);
+    }
+    return digits.length >= 9 ? digits : null;
+  };
+
   // WhatsApp reminder message builder
   const handleSendReminder = (student: UnpaidStudent) => {
-    const rawPhoneNumber = student.parentPhoneNumber.trim();
-    let formattedPhone = rawPhoneNumber.replace(/[^0-9]/g, "");
-    if (formattedPhone.startsWith("0")) {
-      formattedPhone = "62" + formattedPhone.slice(1);
+    const formattedPhone = getValidWhatsAppPhone(student.parentPhoneNumber);
+    if (!formattedPhone) {
+      alert(`Nomor WhatsApp wali untuk ${student.name} belum tersedia atau tidak valid.`);
+      return;
     }
 
     const typeLabel = getInvoiceTypeLabel(student.invoiceType || filterInvoiceType);
@@ -215,7 +224,7 @@ _Sistem Keuangan Sekolah_`;
 
     const encodedText = encodeURIComponent(messageText);
     const waUrl = `https://wa.me/${formattedPhone}?text=${encodedText}`;
-    window.open(waUrl, "_blank");
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   // Client-side CSV export for unpaid list
@@ -440,7 +449,9 @@ _Sistem Keuangan Sekolah_`;
               className="bg-slate-950 border border-slate-800 text-white px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors max-w-[180px]"
             >
               <option value="">Semua Kelas</option>
-              {(filterUnitId !== "all"
+              {(isUnitAdmin && user?.schoolUnitId
+                ? getClassesByUnitId(user.schoolUnitId)
+                : filterUnitId !== "all"
                 ? getClassesByUnitId(Number(filterUnitId))
                 : ALL_PRESET_CLASSES
               ).map((c) => (
@@ -566,14 +577,24 @@ _Sistem Keuangan Sekolah_`;
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleSendReminder(student)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold shadow-md shadow-emerald-500/10 transition-all cursor-pointer"
-                        title="Kirim pengingat tagihan WhatsApp"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 fill-white/10" />
-                        <span>Kirim WA</span>
-                      </button>
+                      {(() => {
+                        const hasValidWa = Boolean(getValidWhatsAppPhone(student.parentPhoneNumber));
+                        return (
+                          <button
+                            onClick={() => handleSendReminder(student)}
+                            disabled={!hasValidWa}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold shadow-md shadow-emerald-500/10 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={
+                              hasValidWa
+                                ? "Kirim pengingat tagihan WhatsApp"
+                                : "Nomor HP wali belum tersedia atau tidak valid"
+                            }
+                          >
+                            <MessageCircle className="w-3.5 h-3.5 fill-white/10" />
+                            <span>Kirim WA</span>
+                          </button>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}
