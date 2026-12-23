@@ -16,7 +16,14 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [validationError, setValidationError] = useState("");
 
-  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const rawRedirect = searchParams.get("redirect");
+  const redirectUrl =
+    rawRedirect &&
+    rawRedirect.startsWith("/") &&
+    !rawRedirect.startsWith("//") &&
+    !rawRedirect.startsWith("/login")
+      ? rawRedirect
+      : "/dashboard";
 
   // Redirect if already authenticated
   useEffect(() => {

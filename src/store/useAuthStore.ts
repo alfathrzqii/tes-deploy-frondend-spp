@@ -1,11 +1,11 @@
 import { create } from "zustand";
-import { api } from "@/lib/api";
+import { api, setUnauthorizedHandler } from "@/lib/api";
 
 export interface UserProfile {
   id: number;
   name: string;
   email: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   role: "SUPER_ADMIN" | "UNIT_ADMIN" | "WALI_KELAS" | "PARENT";
   schoolUnitId: number | null;
   className: string | null;
@@ -73,3 +73,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearError: () => set({ error: null }),
 }));
+
+setUnauthorizedHandler(() => {
+  useAuthStore.setState({ user: null, isAuthenticated: false, loading: false });
+});
