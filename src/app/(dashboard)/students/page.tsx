@@ -528,32 +528,32 @@ export default function StudentsPage() {
           }
         }
 
-        // Clean and parse SPP amount
+        // Clean and parse SPP amount (no hardcoded fallback)
         let cleanSppStr = rawSpp ? rawSpp.toString().trim() : "";
         if (cleanSppStr.endsWith(",00") || cleanSppStr.endsWith(".00")) {
           cleanSppStr = cleanSppStr.slice(0, -3);
         }
-        const sppAmount = Number(cleanSppStr.replace(/[\.,]/g, "")) || 185000;
+        const sppAmount = Number(cleanSppStr.replace(/[^\d]/g, "")) || 0;
 
-        // Parse discount amount
+        // Parse discount amount in Rupiah (Rp); only convert percentage when "%" or "kakak beradik" is explicit and sppAmount > 0
         let discountAmount = 0;
         if (rawDiscount) {
           const valStr = rawDiscount.toString().trim().toLowerCase();
           if (valStr.includes("beradik") || valStr.includes("kakak")) {
-            discountAmount = Math.round(sppAmount * 0.1);
+            discountAmount = sppAmount > 0 ? Math.round(sppAmount * 0.1) : 0;
+          } else if (valStr.includes("%")) {
+            const pctVal = parseFloat(valStr.replace(/[^0-9.,]/g, "").replace(",", "."));
+            if (!isNaN(pctVal) && pctVal > 0 && sppAmount > 0) {
+              discountAmount = Math.round(sppAmount * (pctVal / 100));
+            }
           } else {
             let cleanDiscountStr = valStr;
             if (cleanDiscountStr.endsWith(",00") || cleanDiscountStr.endsWith(".00")) {
               cleanDiscountStr = cleanDiscountStr.slice(0, -3);
             }
-            // Remove dots and commas to handle thousand separators
-            const numVal = parseFloat(cleanDiscountStr.replace(/[\.,]/g, ""));
-            if (!isNaN(numVal)) {
-              if (numVal <= 100) {
-                discountAmount = Math.round(sppAmount * (numVal / 100));
-              } else {
-                discountAmount = Math.round(numVal);
-              }
+            const numVal = parseFloat(cleanDiscountStr.replace(/[^\d]/g, ""));
+            if (!isNaN(numVal) && numVal > 0) {
+              discountAmount = Math.round(numVal);
             }
           }
         }
@@ -1139,7 +1139,7 @@ export default function StudentsPage() {
                 <li>Kolom yang dibaca: <b>Nama Siswa</b>, <b>Kelas</b>, <b>Nama Orang Tua</b>, <b>Telp</b>, <b>Besaran spp</b>, <b>Diskon spp</b>, dan <b>NISN/NIS</b> (opsional).</li>
                 <li>Jika <b>NISN/NIS</b> kosong, NIS akan otomatis digenerate (contoh: `1001`).</li>
                 <li>Jika <b>No. Telp Wali</b> kosong, nomor dummy unik akan otomatis dibuatkan.</li>
-                <li>Diskon SPP berupa teks seperti <i>"kakak beradik"</i> akan otomatis divalidasi ke 10%, sedangkan nominal (seperti 85.000) akan dikonversi ke persentase secara otomatis.</li>
+                <li>Diskon SPP disimpan dalam satuan <b>Rupiah (Rp)</b> (contoh: <code>25000</code> atau <code>50.000</code>). Nilai persentase (mis. <code>10%</code> atau <i>"kakak beradik"</i>) dikonversi otomatis ke Rupiah jika kolom <b>Besaran SPP</b> ikut diisi.</li>
               </ul>
             </div>
 
@@ -1190,7 +1190,7 @@ export default function StudentsPage() {
                           <th className="pb-1 font-semibold">Kelas</th>
                           <th className="pb-1 font-semibold">Nama Wali</th>
                           <th className="pb-1 font-semibold">No HP</th>
-                          <th className="pb-1 font-semibold">Diskon</th>
+                          <th className="pb-1 font-semibold">Diskon (Rp)</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1201,7 +1201,7 @@ export default function StudentsPage() {
                             <td className="py-1">{row.kelas}</td>
                             <td className="py-1 max-w-[100px] truncate text-slate-300">{row.nama_ortu}</td>
                             <td className="py-1 font-mono">{row.hp_ortu}</td>
-                            <td className="py-1 text-amber-400 font-bold">{row.diskon}%</td>
+                            <td className="py-1 text-amber-400 font-bold">{formatRupiah(Number(row.diskon || 0))}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1369,13 +1369,16 @@ export default function StudentsPage() {
 
               {/* Student birthdate field */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tanggal Lahir Siswa (Password Wali default)</label>
+                <label className="font-semibold text-slate-300">Tanggal Lahir Siswa (Password default wali: DDMMYYYY)</label>
                 <input
                   type="date"
                   value={formBirthDate}
                   onChange={(e) => setFormBirthDate(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 />
+                <p className="text-[10px] text-slate-500">
+                  Digunakan sebagai password awal akun wali baru (format DDMMYYYY). Jika dikosongkan, fallback ke <code>parent123</code>.
+                </p>
               </div>
 
               {/* Enrollment Year field */}
