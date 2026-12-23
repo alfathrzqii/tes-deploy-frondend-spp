@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
@@ -82,11 +83,13 @@ export default function TransactionsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   // Form Fields
   const [formType, setFormType] = useState<"INCOME" | "EXPENSE">("INCOME");
   const [formCategoryId, setFormCategoryId] = useState<string>("");
-  const [formMethod, setFormMethod] = useState<"CASH" | "TRANSFER">("CASH");
+  const [formMethod, setFormMethod] = useState<"CASH" | "TRANSFER" | "MIDTRANS">("CASH");
   const [formAmount, setFormAmount] = useState<string>("");
   const [formDescription, setFormDescription] = useState("");
   const [formUnitId, setFormUnitId] = useState<number>(3); // default SD
@@ -167,11 +170,15 @@ export default function TransactionsPage() {
 
   // Handle open edit modal
   const openEditModal = (tr: Transaction) => {
+    if (tr.invoiceId !== null) {
+      setError("Transaksi yang tertaut ke tagihan siswa tidak dapat diubah langsung di Buku Kas. Gunakan menu Daftar Invoice.");
+      return;
+    }
     setModalMode("edit");
     setSelectedTransaction(tr);
     setFormType(tr.type);
     setFormCategoryId(String(tr.categoryId));
-    setFormMethod(tr.paymentMethod === "MIDTRANS" ? "TRANSFER" : tr.paymentMethod as "CASH" | "TRANSFER");
+    setFormMethod(tr.paymentMethod);
     setFormAmount(String(tr.amount));
     setFormDescription(tr.description || "");
     setFormUnitId(tr.schoolUnitId);
@@ -183,19 +190,19 @@ export default function TransactionsPage() {
     (cat) => cat.type === formType
   );
 
-  // Automatically select first available filtered category (only on create mode or if category doesn't belong to list)
+  // Automatically sync category whenever formType changes and current selection no longer matches
   useEffect(() => {
-    if (modalMode === "create") {
-      if (filteredCategories.length > 0) {
-        setFormCategoryId(String(filteredCategories[0]?.id));
-      } else {
-        setFormCategoryId("");
-      }
+    const isCurrentValid = filteredCategories.some(
+      (cat) => String(cat.id) === formCategoryId
+    );
+    if (!isCurrentValid) {
+      setFormCategoryId(filteredCategories.length > 0 ? String(filteredCategories[0]?.id) : "");
     }
-  }, [formType, categories, modalMode]);
+  }, [formType, categories, modalMode, formCategoryId]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
     setSuccessMsg(null);
 
@@ -219,6 +226,7 @@ export default function TransactionsPage() {
       schoolUnitId: formUnitId,
     };
 
+    setIsSubmitting(true);
     try {
       if (modalMode === "create") {
         const response = await api.post("/transactions", payload);
@@ -231,21 +239,27 @@ export default function TransactionsPage() {
       fetchTransactions();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan pencatatan transaksi");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
+    if (deletingId !== null) return;
     if (!confirm("Apakah Anda yakin ingin menghapus transaksi buku kas ini? Tindakan ini tidak dapat dibatalkan.")) {
       return;
     }
     setError(null);
     setSuccessMsg(null);
+    setDeletingId(id);
     try {
       const response = await api.delete(`/transactions/${id}`);
       setSuccessMsg(response.data.message || "Transaksi berhasil dihapus");
       fetchTransactions();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus transaksi");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -365,9 +379,9 @@ export default function TransactionsPage() {
           </p>
           <p className="text-slate-300 text-[11px] leading-relaxed">
             Untuk pembayaran biaya siswa, silakan gunakan menu{" "}
-            <a href="/payments" className="text-indigo-400 font-bold underline hover:text-indigo-300">
+            <Link to="/payments" className="text-indigo-400 font-bold underline hover:text-indigo-300">
               Kasir Pembayaran Sekolah (Manual / Loket)
-            </a>
+            </Link>
             . Pembayaran yang diinput melalui menu tersebut otomatis melunasi tagihan siswa dan menyinkronkan status di dashboard wali murid.
           </p>
         </div>
@@ -624,22 +638,33 @@ export default function TransactionsPage() {
                     </td>
                     {isSuperAdmin && (
                       <td className="px-6 py-4 whitespace-nowrap text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => openEditModal(tr)}
-                            className="p-1.5 bg-slate-850 hover:bg-slate-750 text-indigo-400 hover:text-indigo-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer"
-                            title="Edit Transaksi"
+                        {tr.invoiceId !== null ? (
+                          <span
+                            className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-slate-800/60 text-slate-400 border border-slate-700/60"
+                            title="Transaksi tertaut tagihan siswa hanya dapat diubah atau dibatalkan melalui menu Daftar Invoice"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(tr.id)}
-                            className="p-1.5 bg-slate-850 hover:bg-slate-750 text-rose-400 hover:text-rose-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer"
-                            title="Hapus Transaksi"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            Tertaut Tagihan
+                          </span>
+                        ) : (
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              onClick={() => openEditModal(tr)}
+                              disabled={deletingId === tr.id}
+                              className="p-1.5 bg-slate-850 hover:bg-slate-750 text-indigo-400 hover:text-indigo-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer disabled:opacity-40"
+                              title="Edit Transaksi"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(tr.id)}
+                              disabled={deletingId !== null}
+                              className="p-1.5 bg-slate-850 hover:bg-slate-750 text-rose-400 hover:text-rose-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer disabled:opacity-40"
+                              title="Hapus Transaksi"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     )}
                   </tr>
@@ -721,11 +746,14 @@ export default function TransactionsPage() {
                 <label className="font-semibold text-slate-300">Metode Pembayaran</label>
                 <select
                   value={formMethod}
-                  onChange={(e) => setFormMethod(e.target.value as "CASH" | "TRANSFER")}
+                  onChange={(e) => setFormMethod(e.target.value as "CASH" | "TRANSFER" | "MIDTRANS")}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 >
                   <option value="CASH">Tunai (CASH)</option>
                   <option value="TRANSFER">Transfer Bank (TRANSFER)</option>
+                  {modalMode === "edit" && formMethod === "MIDTRANS" && (
+                    <option value="MIDTRANS">Online Gateway (MIDTRANS)</option>
+                  )}
                 </select>
               </div>
 
@@ -779,16 +807,22 @@ export default function TransactionsPage() {
               <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors"
+                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  {modalMode === "create" ? "Catat Transaksi" : "Simpan Perubahan"}
+                  {isSubmitting
+                    ? "Menyimpan..."
+                    : modalMode === "create"
+                    ? "Catat Transaksi"
+                    : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
