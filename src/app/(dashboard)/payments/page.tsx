@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
-import { api } from "@/lib/api";
 import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
 import {
   CreditCard,
@@ -21,110 +20,21 @@ import {
 import { escapeHtml, printA4FourSlotReceipt } from "@/lib/receiptPrinter";
 import { MONTHS, formatRupiah, formatTerbilang } from "@/lib/formatters";
 import PaymentMethodModal from "@/components/PaymentMethodModal";
+import NotaPembayaranModal from "@/components/payments/NotaPembayaranModal";
+import ReceiptSelectionModal from "@/components/payments/ReceiptSelectionModal";
+import {
+  paymentService,
+  resolvePaymentMethod,
+  getPaymentMethodDetails,
+  getInvoiceTypeLabel,
+  PAYMENT_SCHOOL_UNITS as SCHOOL_UNITS,
+  type PaymentStudent as Student,
+  type SppTariffItem as SppTariff,
+  type DBInvoice,
+  type PaymentReceiptData,
+} from "@/services/paymentService";
 
-interface Student {
-  id: number;
-  studentNumber: string;
-  name: string;
-  className: string;
-  schoolUnitId: number;
-  parentId: number;
-  enrollmentYear: number;
-  discountAmount: number;
-  discountEquipment?: number;
-  discountExtracurricular?: number;
-  registrationStatus?: string;
-  parent: {
-    name: string;
-    phoneNumber: string;
-    email: string | null;
-  };
-  sdExtracurriculars?: { id: number; name: string; fee: number }[];
-}
-
-interface SppTariff {
-  id: number;
-  schoolUnitId: number;
-  enrollmentYear: number;
-  amount: number;
-}
-
-interface InvoiceTransaction {
-  id: number;
-  amount: number;
-  date: string;
-  paymentMethod: string;
-  description?: string;
-}
-
-interface DBInvoice {
-  id: number;
-  studentId: number;
-  invoiceType: "SPP" | "EKSTRAKURIKULER" | "UANG_PERALATAN" | "DAFTAR_ULANG" | "SERAGAM" | "UANG_PENGEMBANGAN" | "KEGIATAN" | "LAINNYA" | "FULLDAY";
-  month: number;
-  year: number;
-  baseAmount: number;
-  discountApplied: number;
-  amount: number;
-  status: "PENDING" | "PARTIALLY_PAID" | "PAID" | "VOID";
-  transactions: InvoiceTransaction[];
-  midtransOrderId?: string | null;
-}
-
-const SCHOOL_UNITS = [
-  { id: 1, name: "KB" },
-  { id: 2, name: "RA" },
-  { id: 3, name: "SD" },
-  { id: 4, name: "TPA" },
-];
-
-function resolvePaymentMethod(inv: DBInvoice, tx?: InvoiceTransaction | null): "MIDTRANS" | "TRANSFER" | "CASH" {
-  if (tx?.paymentMethod) {
-    const pm = String(tx.paymentMethod).toUpperCase();
-    if (pm === "MIDTRANS" || pm === "ONLINE" || pm === "PAKASIR" || pm === "QRIS") return "MIDTRANS";
-    if (pm === "TRANSFER") return "TRANSFER";
-    if (pm === "CASH") return "CASH";
-  }
-  if (tx?.description && (tx.description.toLowerCase().includes("online") || tx.description.toLowerCase().includes("pakasir"))) {
-    return "MIDTRANS";
-  }
-  if (inv.midtransOrderId) {
-    return "MIDTRANS";
-  }
-  return "CASH";
-}
-
-function getPaymentMethodDetails(method: string, midtransOrderId?: string | null) {
-  const m = String(method || "").toUpperCase();
-  if (m === "MIDTRANS" || m === "ONLINE" || m === "PAKASIR" || m === "QRIS" || Boolean(midtransOrderId)) {
-    return {
-      type: "MIDTRANS",
-      badgeText: "Portal Online (QRIS / Pakasir)",
-      amountTitle: "Jumlah Nominal Pembayaran Online Diterima",
-      methodLabel: "Portal Online (QRIS / Pakasir Gateway)",
-      noteText: "• Simpan kuitansi ini sebagai bukti pembayaran transaksi online (QRIS/Pakasir) yang sah.",
-      badgeColor: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
-    };
-  }
-  if (m === "TRANSFER") {
-    return {
-      type: "TRANSFER",
-      badgeText: "Transfer Bank (BSI)",
-      amountTitle: "Jumlah Nominal Transfer Diterima",
-      methodLabel: "Transfer Bank (TF Manual / Rekening BSI)",
-      noteText: "• Simpan kuitansi ini sebagai bukti pembayaran transfer bank yang sah.",
-      badgeColor: "bg-sky-500/15 text-sky-400 border-sky-500/30",
-    };
-  }
-  return {
-    type: "CASH",
-    badgeText: "Tunai / Kasir Loket",
-    amountTitle: "Jumlah Nominal Tunai Diterima",
-    methodLabel: "Tunai / Kasir Loket Offline",
-    noteText: "• Simpan kuitansi ini sebagai bukti pembayaran tunai yang sah.",
-    badgeColor: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  };
-}
+const getInvoiceTypeName = getInvoiceTypeLabel;
 
 export default function PaymentsPage() {
   const { user } = useAuthStore();
@@ -151,7 +61,7 @@ export default function PaymentsPage() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [receiptData, setReceiptData] = useState<any | null>(null);
+  const [receiptData, setReceiptData] = useState<PaymentReceiptData | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
 
   // Print Selection Modal states
@@ -167,15 +77,11 @@ export default function PaymentsPage() {
     setError(null);
     setSuccessMsg(null);
     try {
-      const payload: any = {};
+      const res = await paymentService.syncPakasir(foundStudent?.studentNumber);
+      setSuccessMsg(res.message || "Sinkronisasi status transaksi Pakasir berhasil");
       if (foundStudent) {
-        payload.studentNumber = foundStudent.studentNumber;
-      }
-      const res = await api.post("/invoices/pakasir/sync", payload);
-      setSuccessMsg(res.data.message || "Sinkronisasi status transaksi Pakasir berhasil");
-      if (foundStudent) {
-        const invResponse = await api.get(`/invoices/student/${foundStudent.studentNumber}`);
-        setStudentInvoices(invResponse.data.data || []);
+        const invoices = await paymentService.fetchStudentInvoices(foundStudent.studentNumber);
+        setStudentInvoices(invoices);
       }
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyinkronkan status transaksi Pakasir");
@@ -187,8 +93,8 @@ export default function PaymentsPage() {
   // Fetch tariffs on mount to help calculate discounted estimates
   const fetchTariffs = async () => {
     try {
-      const response = await api.get("/spp-tariffs");
-      setTariffs(response.data.data);
+      const data = await paymentService.fetchSppTariffs();
+      setTariffs(data);
     } catch (err) {
       console.error("Gagal memuat tarif SPP", err);
     }
@@ -197,17 +103,6 @@ export default function PaymentsPage() {
   useEffect(() => {
     fetchTariffs();
   }, []);
-
-  const getInvoiceTypeName = (type: string) => {
-    if (type === "SPP") return "SPP Bulanan";
-    if (type === "UANG_PENGEMBANGAN") return "Uang Pengembangan";
-    if (type === "UANG_PERALATAN") return "Uang Peralatan";
-    if (type === "EKSTRAKURIKULER") return "Uang Ekstrakurikuler (Ekskul)";
-    if (type === "DAFTAR_ULANG") return "Uang Daftar Ulang";
-    if (type === "SERAGAM") return "Uang Seragam";
-    if (type === "FULLDAY") return "Biaya Fullday Bulanan";
-    return type;
-  };
 
   const getNonSppDetails = (type: typeof invoiceType) => {
     let inv;
@@ -268,8 +163,8 @@ export default function PaymentsPage() {
   // Helper to fetch student invoices for specific year
   const fetchStudentInvoices = async (studentNum: string, year: number) => {
     try {
-      const invResponse = await api.get(`/invoices/student/${studentNum}?year=${year}`);
-      setStudentInvoices(invResponse.data.data || invResponse.data.allInvoices || []);
+      const invoices = await paymentService.fetchStudentInvoices(studentNum, year);
+      setStudentInvoices(invoices);
     } catch (err) {
       console.error("Gagal mengambil data invoice siswa", err);
     }
@@ -295,8 +190,7 @@ export default function PaymentsPage() {
     setStudentInvoices([]);
 
     try {
-      const response = await api.get(`/students?search=${encodeURIComponent(nisQuery.trim())}`);
-      const studentsList: Student[] = response.data.data;
+      const studentsList = await paymentService.searchStudents(nisQuery);
       const match = studentsList.find(
         (s) => s.studentNumber.toLowerCase() === nisQuery.trim().toLowerCase()
       );
@@ -334,8 +228,8 @@ export default function PaymentsPage() {
         paymentMethod: offlinePaymentMethod,
       };
 
-      const response = await api.post("/invoices/pay-offline", payload);
-      const rawData = response.data.data?.invoice || response.data.data || {};
+      const response = await paymentService.submitOfflinePayment(payload);
+      const rawData: any = (response.data as any)?.invoice || response.data || {};
       const serverAmountPaid = Number(rawData.amountPaid ?? rawData.amount ?? enteredPayment ?? 0);
       const serverInvoiceAmount = Number(rawData.invoiceAmount ?? rawData.amount ?? serverAmountPaid);
       const serverTotalPaid = Number(rawData.totalPaid ?? serverAmountPaid);
@@ -358,7 +252,7 @@ export default function PaymentsPage() {
         status: serverStatus,
       };
       setSuccessMsg(
-        response.data.message ||
+        response.message ||
           (offlinePaymentMethod === "TRANSFER"
             ? "Pembayaran transfer bank berhasil diverifikasi & diproses"
             : "Pembayaran tunai berhasil diproses")
@@ -384,7 +278,7 @@ export default function PaymentsPage() {
       const alreadyPaid = (payModalInvoice.transactions || []).reduce((sum, tx) => sum + tx.amount, 0);
       const remainingToPay = Math.max(0, payModalInvoice.amount - alreadyPaid) || payModalInvoice.amount;
 
-      const res = await api.post("/invoices/pay-offline", {
+      const res = await paymentService.submitOfflinePayment({
         studentNumber: foundStudent.studentNumber,
         month: payModalInvoice.month,
         year: payModalInvoice.year,
@@ -392,7 +286,7 @@ export default function PaymentsPage() {
         paymentAmount: remainingToPay,
         paymentMethod: method,
       });
-      const rawData = res.data?.data?.invoice || res.data?.data || {};
+      const rawData: any = (res.data as any)?.invoice || res.data || {};
       const serverAmountPaid = Number(rawData.amountPaid ?? rawData.amount ?? remainingToPay);
       const serverInvoiceAmount = Number(rawData.invoiceAmount ?? rawData.amount ?? payModalInvoice.amount);
       const serverTotalPaid = Number(rawData.totalPaid ?? alreadyPaid + serverAmountPaid);
@@ -1278,7 +1172,7 @@ export default function PaymentsPage() {
                                      onClick={async () => {
                                        if (confirm(`Apakah Anda yakin ingin MENGHAPUS data tagihan beserta riwayat transaksinya dari database? Tindakan ini tidak dapat dibatalkan.`)) {
                                          try {
-                                           await api.delete(`/invoices/${inv.id}`);
+                                           await paymentService.deleteInvoice(inv.id);
                                            fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
                                            setReceiptData(null);
                                            setShowReceiptModal(false);
@@ -1315,7 +1209,7 @@ export default function PaymentsPage() {
                                   onClick={async () => {
                                     if (confirm(`Apakah Anda yakin ingin membatalkan pelunasan tagihan ini (Set Belum Lunas)? Semua riwayat transaksi kasir untuk tagihan ini akan terhapus.`)) {
                                       try {
-                                        await api.put(`/invoices/${inv.id}/status`, { status: "PENDING" });
+                                        await paymentService.updateInvoiceStatus(inv.id, "PENDING");
                                         fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
                                         setReceiptData(null);
                                         setShowReceiptModal(false);
@@ -1333,7 +1227,7 @@ export default function PaymentsPage() {
                                   onClick={async () => {
                                     if (confirm(`Apakah Anda yakin ingin MENGHAPUS data tagihan beserta riwayat transaksinya dari database? Tindakan ini tidak dapat dibatalkan.`)) {
                                       try {
-                                        await api.delete(`/invoices/${inv.id}`);
+                                        await paymentService.deleteInvoice(inv.id);
                                         fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
                                         setReceiptData(null);
                                         setShowReceiptModal(false);
@@ -1362,323 +1256,48 @@ export default function PaymentsPage() {
         </div>
       )}
 
-      {/* Pop-Up Modal Official Nota Pembayaran SIKUAT */}
-      {showReceiptModal && receiptData && foundStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in no-print">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden relative text-slate-100 animate-scale-up">
-            
-            {/* Modal Top Header */}
-            <div className="flex items-center justify-between px-6 py-4 bg-slate-950 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-indigo-400" />
-                <span className="font-bold text-sm text-white">Kwitansi Nota Pembayaran Resmi</span>
-              </div>
-              <button
-                onClick={() => setShowReceiptModal(false)}
-                className="text-slate-400 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <NotaPembayaranModal
+        isOpen={showReceiptModal}
+        receiptData={receiptData}
+        student={foundStudent}
+        cashierName={user?.name}
+        whatsappLink={getWhatsAppReceiptLink()}
+        onClose={() => setShowReceiptModal(false)}
+        onPrintSingle={handlePrintSingleReceipt}
+        onOpenPrintA4={() => {
+          if (!receiptData) return;
+          const targetInv = studentInvoices.find(
+            (i) =>
+              i.invoiceType === receiptData.invoiceType &&
+              i.month === receiptData.month &&
+              i.year === receiptData.year
+          );
+          openPrintSelectionModal(targetInv);
+        }}
+      />
 
-            {/* Printable Receipt Body - Formal Indonesian Kwitansi Format */}
-            <div id="printable-receipt" className="p-6 space-y-5 text-xs bg-slate-900">
-              
-              {/* Kop Surat Resmi */}
-              <div className="flex items-center justify-between border-b-2 border-slate-700 pb-3 print-header-line">
-                <div className="flex items-center gap-3">
-                  <img src="/logo-sikuat.png" alt="SIKUAT Logo" className="w-14 h-14 object-contain" />
-                  <div>
-                    <h2 className="text-base font-black text-white tracking-tight uppercase leading-tight">
-                      YAYASAN AL USWAH TERPADU
-                    </h2>
-                    <p className="text-xs font-extrabold text-amber-400">
-                      SISTEM INFORMASI KEUANGAN AL USWAH TERPADU (SIKUAT)
-                    </p>
-                    <p className="text-[9px] text-slate-400 mt-0.5">
-                      Jl. Al Uswah Terpadu • Telp: (031) 8900-123 • Email: sikuat@aluswah.sch.id
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right border-l border-slate-800 pl-4">
-                  <span className={`inline-block px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider border ${
-                    receiptData.status === "PAID"
-                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                      : "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                  }`}>
-                    {receiptData.status === "PAID" ? "LUNAS / SAH" : "TERBAYAR SEBAGIAN"}
-                  </span>
-                  <p className="text-[10px] font-mono text-slate-300 font-bold mt-1">
-                    No. Kwitansi: #KW-{receiptData.year || 2026}-{receiptData.id || receiptData.invoiceId || "-"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Judul Dokumen */}
-              <div className="text-center pt-1 pb-1">
-                <h3 className="text-sm font-black text-white uppercase tracking-widest border-b border-indigo-500/30 inline-block pb-0.5">
-                  KUITANSI BUKTI PEMBAYARAN RESMI
-                </h3>
-              </div>
-
-              {/* Tabel Detail Kwitansi Formal */}
-              <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 space-y-2.5 text-[11px] print-border-box">
-                <div className="grid grid-cols-12 gap-2">
-                  <span className="col-span-4 text-slate-400 font-semibold">Telah Diterima Dari</span>
-                  <span className="col-span-1 text-slate-500">:</span>
-                  <span className="col-span-7 font-bold text-white">{foundStudent.parent.name}</span>
-                </div>
-
-                <div className="grid grid-cols-12 gap-2">
-                  <span className="col-span-4 text-slate-400 font-semibold">Nama Siswa / NIS</span>
-                  <span className="col-span-1 text-slate-500">:</span>
-                  <span className="col-span-7 font-semibold text-slate-200">
-                    {foundStudent.name} <span className="font-mono text-indigo-400">({foundStudent.studentNumber})</span>
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-12 gap-2">
-                  <span className="col-span-4 text-slate-400 font-semibold">Unit Sekolah & Kelas</span>
-                  <span className="col-span-1 text-slate-500">:</span>
-                  <span className="col-span-7 text-slate-200">
-                    Unit {getUnitName(foundStudent.schoolUnitId)} • Kelas {foundStudent.className}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-12 gap-2">
-                  <span className="col-span-4 text-slate-400 font-semibold">Guna Pembayaran</span>
-                  <span className="col-span-1 text-slate-500">:</span>
-                  <span className="col-span-7 font-bold text-emerald-400">
-                    {receiptData.invoiceType === "SPP" 
-                      ? `Pembayaran SPP Bulanan - ${MONTHS.find(m => m.value === receiptData.month)?.name} ${receiptData.year}`
-                      : receiptData.invoiceType === "FULLDAY"
-                      ? `Biaya Fullday Bulanan - ${MONTHS.find(m => m.value === receiptData.month)?.name} ${receiptData.year}`
-                      : `${getInvoiceTypeName(receiptData.invoiceType)} ${receiptData.year}`}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-12 gap-2">
-                  <span className="col-span-4 text-slate-400 font-semibold">Metode Pembayaran</span>
-                  <span className="col-span-1 text-slate-500">:</span>
-                  <span className="col-span-7 font-bold text-indigo-400">
-                    {getPaymentMethodDetails(receiptData.paymentMethod, receiptData.midtransOrderId).methodLabel}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-12 gap-2 border-t border-slate-850 pt-2.5">
-                  <span className="col-span-4 text-slate-400 font-semibold">Terbilang</span>
-                  <span className="col-span-1 text-slate-500">:</span>
-                  <span className="col-span-7 italic font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                    {formatTerbilang(Number(receiptData.paidAmount ?? receiptData.amount ?? 0))}
-                  </span>
-                </div>
-
-                {receiptData.status !== "PAID" && Number(receiptData.remainingAmount || 0) > 0 && (
-                  <div className="grid grid-cols-12 gap-2 border-t border-slate-850 pt-2.5">
-                    <span className="col-span-4 text-slate-400 font-semibold">Total / Sisa Tagihan</span>
-                    <span className="col-span-1 text-slate-500">:</span>
-                    <span className="col-span-7 font-mono text-amber-300 font-bold">
-                      {formatRupiah(Number(receiptData.amount || 0))} (Sisa: {formatRupiah(Number(receiptData.remainingAmount || 0))})
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Banner Total Jumlah Rp & Tanda Tangan */}
-              {(() => {
-                const methodInfo = getPaymentMethodDetails(receiptData.paymentMethod, receiptData.midtransOrderId);
-                return (
-                  <>
-                    <div className="bg-gradient-to-r from-emerald-950/60 via-emerald-900/30 to-slate-950 border-2 border-emerald-500/40 p-4 rounded-xl flex items-center justify-between print-border-box">
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          {methodInfo.amountTitle}
-                        </p>
-                        <p className="text-[10px] text-emerald-400 font-semibold mt-0.5">
-                          Metode: {methodInfo.methodLabel}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-2xl font-black text-emerald-400 font-mono tracking-tight">
-                          {formatRupiah(Number(receiptData.paidAmount ?? receiptData.amount ?? 0))}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-800 grid grid-cols-2 gap-4 items-end text-[11px]">
-                      <div className="space-y-1 text-[10px] text-slate-500">
-                        <p className="italic">Catatan:</p>
-                        <p className="text-slate-400">{methodInfo.noteText}</p>
-                        <p className="text-slate-400">• Kuitansi ini dicetak secara digital oleh SIKUAT Al Uswah Terpadu.</p>
-                      </div>
-
-                      <div className="text-center space-y-3">
-                        <p className="text-[10px] text-slate-400 font-semibold">
-                          Surabaya, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
-                        </p>
-                        <div className={`inline-block border-2 px-4 py-1.5 rounded-lg text-center shadow-inner ${
-                          receiptData.status === "PAID"
-                            ? "border-emerald-500/50 bg-emerald-500/10"
-                            : "border-amber-500/50 bg-amber-500/10"
-                        }`}>
-                          <p className={`text-xs font-black tracking-wider ${
-                            receiptData.status === "PAID" ? "text-emerald-400" : "text-amber-400"
-                          }`}>
-                            {receiptData.status === "PAID" ? "TERBAYAR LUNAS" : "CICILAN DITERIMA"}
-                          </p>
-                          <p className="text-[9px] text-slate-400 font-mono mt-0.5">
-                            {methodInfo.type === "MIDTRANS" ? "GATEWAY PAKASIR" : "KASIR SIKUAT"}
-                          </p>
-                        </div>
-                        <p className="text-xs font-extrabold text-white underline decoration-slate-600">
-                          {methodInfo.type === "MIDTRANS" ? "Sistem Gateway Online (Terverifikasi)" : (user?.name || "Super Admin Yayasan")}
-                        </p>
-                      </div>
-                    </div>
-                  </>
-                );
-              })()}
-
-            </div>
-
-            {/* Modal Bottom Buttons */}
-            <div className="p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center gap-2.5 no-print">
-              <button
-                onClick={handlePrintSingleReceipt}
-                className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer text-xs"
-                title="Cetak lembar kuitansi ini langsung"
-              >
-                <Printer className="w-4 h-4" /> Cetak Kwitansi Ini
-              </button>
-              <button
-                onClick={() => {
-                  const targetInv = studentInvoices.find(
-                    (i) => i.invoiceType === receiptData.invoiceType && i.month === receiptData.month && i.year === receiptData.year
-                  );
-                  openPrintSelectionModal(targetInv);
-                }}
-                className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-white font-bold rounded-xl border border-slate-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer text-xs"
-                title="Cetak format gabungan 4 kwitansi per lembar A4"
-              >
-                <Printer className="w-4 h-4" /> Format A4 (4-in-1)
-              </button>
-              <a
-                href={getWhatsAppReceiptLink()}
-                target="_blank"
-                rel="noreferrer"
-                className="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer text-xs"
-              >
-                <MessageCircle className="w-4 h-4" /> WA Ortu
-              </a>
-              <button
-                onClick={() => setShowReceiptModal(false)}
-                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl transition-all text-xs cursor-pointer"
-              >
-                Tutup
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* Modal Selection Kwitansi A4 */}
-      {isPrintModalOpen && foundStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in text-xs">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4">
-            <button
-              onClick={() => setIsPrintModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Printer className="w-5 h-5 text-indigo-400" />
-              Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
-            </h2>
-            <p className="text-xs text-slate-400">
-              Centang hingga 4 tagihan/bulan milik <b>{foundStudent.name}</b> yang ingin dicetak bersama dalam 1 lembar kertas A4:
-            </p>
-
-            <div className="max-h-60 overflow-y-auto space-y-2 border border-slate-800 p-3 rounded-xl bg-slate-950">
-              {studentInvoices.map((inv) => {
-                const key = `${inv.invoiceType}-${inv.month}-${inv.year}`;
-                const isChecked = selectedForPrintKeys.includes(key);
-                return (
-                  <label
-                    key={key}
-                    className={`flex items-center justify-between p-2.5 rounded-lg border text-xs cursor-pointer transition-all ${
-                      isChecked
-                        ? "bg-indigo-600/15 border-indigo-500/50 text-indigo-200"
-                        : "bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => {
-                          if (isChecked) {
-                            setSelectedForPrintKeys(selectedForPrintKeys.filter((k) => k !== key));
-                          } else {
-                            if (selectedForPrintKeys.length >= 4) {
-                              alert("Maksimal 4 kwitansi dalam 1 lembar kertas A4");
-                              return;
-                            }
-                            setSelectedForPrintKeys([...selectedForPrintKeys, key]);
-                          }
-                        }}
-                        className="w-4 h-4 accent-indigo-500 rounded cursor-pointer"
-                      />
-                      <div>
-                        <p className="font-bold text-white">
-                          {getInvoiceTypeName(inv.invoiceType)} - {inv.invoiceType === "SPP" || inv.invoiceType === "FULLDAY" ? `${MONTHS.find(m => m.value === inv.month)?.name} ${inv.year}` : `Tahun ${inv.year}`}
-                        </p>
-                        <p className="text-[10px] text-slate-400 font-mono">
-                          Nominal: {formatRupiah(inv.amount)} | Status: <span className={inv.status === "PAID" ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}>{inv.status === "PAID" ? "LUNAS" : "BELUM LUNAS"}</span>
-                        </p>
-                      </div>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-              <span className="text-xs text-indigo-400 font-semibold">
-                {selectedForPrintKeys.length} / 4 kwitansi terpilih
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsPrintModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg transition-all text-xs cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedForPrintKeys.length === 0) {
-                      alert("Pilih minimal 1 kwitansi untuk dicetak");
-                      return;
-                    }
-                    const targetInvs = studentInvoices.filter((i) =>
-                      selectedForPrintKeys.includes(`${i.invoiceType}-${i.month}-${i.year}`)
-                    );
-                    setIsPrintModalOpen(false);
-                    handlePrintReceiptForInvoice(targetInvs[0], targetInvs);
-                  }}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-md transition-all text-xs cursor-pointer flex items-center gap-1.5"
-                >
-                  <Printer className="w-4 h-4" /> Cetak Lembar A4 ({selectedForPrintKeys.length})
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ReceiptSelectionModal
+        isOpen={isPrintModalOpen && Boolean(foundStudent)}
+        studentName={foundStudent?.name || ""}
+        invoices={studentInvoices}
+        selectedKeys={selectedForPrintKeys}
+        onToggleKey={(key) => {
+          if (selectedForPrintKeys.includes(key)) {
+            setSelectedForPrintKeys(selectedForPrintKeys.filter((k) => k !== key));
+          } else {
+            if (selectedForPrintKeys.length >= 4) {
+              alert("Maksimal 4 kwitansi dalam 1 lembar kertas A4");
+              return;
+            }
+            setSelectedForPrintKeys([...selectedForPrintKeys, key]);
+          }
+        }}
+        onClose={() => setIsPrintModalOpen(false)}
+        onConfirmPrint={(targetInvs) => {
+          setIsPrintModalOpen(false);
+          handlePrintReceiptForInvoice(targetInvs[0], targetInvs);
+        }}
+      />
 
       <PaymentMethodModal
         isOpen={Boolean(payModalInvoice)}
