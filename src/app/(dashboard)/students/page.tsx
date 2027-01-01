@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
-import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
 import { formatRupiah } from "@/lib/formatters";
 import { readSheet } from "read-excel-file/browser";
@@ -18,29 +17,12 @@ import {
   Upload,
   Info
 } from "lucide-react";
-
-interface Student {
-  id: number;
-  studentNumber: string;
-  name: string;
-  className: string;
-  schoolUnitId: number;
-  parentId: number;
-  enrollmentYear: number;
-  discountAmount: number;
-  discountEquipment: number;
-  discountExtracurricular: number;
-  registrationStatus: string;
-  isFullday?: boolean;
-  status: string;
-  birthDate?: string | null;
-  parent: {
-    name: string;
-    email: string | null;
-    phoneNumber: string;
-  };
-  sdExtracurriculars?: { id: number; name: string; fee: number }[];
-}
+import {
+  studentService,
+  type StudentRecord as Student,
+  type StudentImportResult,
+  type StudentQueryParams,
+} from "@/services/studentService";
 
 import { SCHOOL_UNITS, ALL_PRESET_CLASSES, getClassesByUnitId } from "@/lib/classConstants";
 
@@ -92,11 +74,7 @@ export default function StudentsPage() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [importLoading, setImportLoading] = useState(false);
-  const [importResult, setImportResult] = useState<{
-    successCount: number;
-    failedCount: number;
-    errors: string[];
-  } | null>(null);
+  const [importResult, setImportResult] = useState<StudentImportResult | null>(null);
   const [parsedRowsForImport, setParsedRowsForImport] = useState<any[] | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState("");
 
@@ -129,8 +107,8 @@ export default function StudentsPage() {
 
   const fetchMasterStudentsForClasses = async () => {
     try {
-      const response = await api.get("/students");
-      setAllDbStudents(response.data.data || []);
+      const data = await studentService.fetchAll();
+      setAllDbStudents(data);
     } catch (err) {
       console.error("Gagal mengambil master data siswa untuk kelas", err);
     }
@@ -138,8 +116,8 @@ export default function StudentsPage() {
 
   const fetchSdExtras = async () => {
     try {
-      const response = await api.get("/sd-extracurriculars");
-      setSdExtras(response.data.data || []);
+      const data = await studentService.fetchSdExtracurriculars();
+      setSdExtras(data);
     } catch (err) {
       console.error("Gagal mengambil eskul SD", err);
     }
@@ -176,7 +154,7 @@ export default function StudentsPage() {
     setLoading(true);
     setError(null);
     try {
-      const params: any = {};
+      const params: StudentQueryParams = {};
       if (filtersToUse.searchTerm.trim()) {
         params.search = filtersToUse.searchTerm.trim();
       }
@@ -216,8 +194,8 @@ export default function StudentsPage() {
         params.discount = filtersToUse.discount;
       }
 
-      const response = await api.get("/students", { params });
-      setStudents(response.data.data);
+      const data = await studentService.fetchAll(params);
+      setStudents(data);
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal mengambil daftar data siswa");
     } finally {
@@ -324,8 +302,8 @@ export default function StudentsPage() {
     setSuccessMsg(null);
     setActionLoadingId(id);
     try {
-      const response = await api.put(`/students/${id}`, { status: newStatus });
-      setSuccessMsg(response.data.message || "Status siswa berhasil diperbarui");
+      const response = await studentService.updateStatus(id, newStatus);
+      setSuccessMsg(response.message || "Status siswa berhasil diperbarui");
       fetchStudents();
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal memperbarui status siswa");
@@ -371,8 +349,8 @@ export default function StudentsPage() {
           parentPhoneNumber: formParentPhoneNumber.trim(),
           sdExtracurricularIds: formSdExtracurricularIds,
         };
-        const response = await api.post("/students", payload);
-        setSuccessMsg(response.data.message || "Data siswa berhasil didaftarkan");
+        const response = await studentService.create(payload);
+        setSuccessMsg(response.message || "Data siswa berhasil didaftarkan");
       } else if (modalMode === "edit" && selectedStudent) {
         const payload = {
           name: formName.trim(),
@@ -390,8 +368,8 @@ export default function StudentsPage() {
           parentPhoneNumber: formParentPhoneNumber.trim(),
           sdExtracurricularIds: formSdExtracurricularIds,
         };
-        const response = await api.put(`/students/${selectedStudent.id}`, payload);
-        setSuccessMsg(response.data.message || "Data siswa berhasil diperbarui");
+        const response = await studentService.update(selectedStudent.id, payload);
+        setSuccessMsg(response.message || "Data siswa berhasil diperbarui");
       }
       setIsModalOpen(false);
       fetchStudents();
@@ -419,8 +397,8 @@ export default function StudentsPage() {
     setSuccessMsg(null);
     setActionLoadingId(id);
     try {
-      const response = await api.delete(`/students/${id}`);
-      setSuccessMsg(response.data.message || "Data siswa berhasil dihapus");
+      const response = await studentService.remove(id);
+      setSuccessMsg(response.message || "Data siswa berhasil dihapus");
       fetchStudents();
       fetchMasterStudentsForClasses();
     } catch (err: any) {
@@ -692,11 +670,11 @@ export default function StudentsPage() {
 
     setImportLoading(true);
     try {
-      const response = await api.post("/students/import", { rows: rowsToImport });
+      const response = await studentService.importRows(rowsToImport);
       
-      if (response.data.success) {
-        setImportResult(response.data.data);
-        setSuccessMsg(response.data.message);
+      if (response.success) {
+        setImportResult(response.data);
+        setSuccessMsg(response.message);
         setCsvText("");
         setParsedRowsForImport(null);
         setUploadedFileName("");
