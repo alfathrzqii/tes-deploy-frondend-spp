@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
-import { api } from "@/lib/api";
 import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
 import {
   CreditCard,
@@ -21,110 +20,19 @@ import {
 import { escapeHtml, printA4FourSlotReceipt } from "@/lib/receiptPrinter";
 import { MONTHS, formatRupiah, formatTerbilang } from "@/lib/formatters";
 import PaymentMethodModal from "@/components/PaymentMethodModal";
+import {
+  paymentService,
+  resolvePaymentMethod,
+  getPaymentMethodDetails,
+  getInvoiceTypeLabel,
+  PAYMENT_SCHOOL_UNITS as SCHOOL_UNITS,
+  type PaymentStudent as Student,
+  type SppTariffItem as SppTariff,
+  type DBInvoice,
+  type PaymentReceiptData,
+} from "@/services/paymentService";
 
-interface Student {
-  id: number;
-  studentNumber: string;
-  name: string;
-  className: string;
-  schoolUnitId: number;
-  parentId: number;
-  enrollmentYear: number;
-  discountAmount: number;
-  discountEquipment?: number;
-  discountExtracurricular?: number;
-  registrationStatus?: string;
-  parent: {
-    name: string;
-    phoneNumber: string;
-    email: string | null;
-  };
-  sdExtracurriculars?: { id: number; name: string; fee: number }[];
-}
-
-interface SppTariff {
-  id: number;
-  schoolUnitId: number;
-  enrollmentYear: number;
-  amount: number;
-}
-
-interface InvoiceTransaction {
-  id: number;
-  amount: number;
-  date: string;
-  paymentMethod: string;
-  description?: string;
-}
-
-interface DBInvoice {
-  id: number;
-  studentId: number;
-  invoiceType: "SPP" | "EKSTRAKURIKULER" | "UANG_PERALATAN" | "DAFTAR_ULANG" | "SERAGAM" | "UANG_PENGEMBANGAN" | "KEGIATAN" | "LAINNYA" | "FULLDAY";
-  month: number;
-  year: number;
-  baseAmount: number;
-  discountApplied: number;
-  amount: number;
-  status: "PENDING" | "PARTIALLY_PAID" | "PAID" | "VOID";
-  transactions: InvoiceTransaction[];
-  midtransOrderId?: string | null;
-}
-
-const SCHOOL_UNITS = [
-  { id: 1, name: "KB" },
-  { id: 2, name: "RA" },
-  { id: 3, name: "SD" },
-  { id: 4, name: "TPA" },
-];
-
-function resolvePaymentMethod(inv: DBInvoice, tx?: InvoiceTransaction | null): "MIDTRANS" | "TRANSFER" | "CASH" {
-  if (tx?.paymentMethod) {
-    const pm = String(tx.paymentMethod).toUpperCase();
-    if (pm === "MIDTRANS" || pm === "ONLINE" || pm === "PAKASIR" || pm === "QRIS") return "MIDTRANS";
-    if (pm === "TRANSFER") return "TRANSFER";
-    if (pm === "CASH") return "CASH";
-  }
-  if (tx?.description && (tx.description.toLowerCase().includes("online") || tx.description.toLowerCase().includes("pakasir"))) {
-    return "MIDTRANS";
-  }
-  if (inv.midtransOrderId) {
-    return "MIDTRANS";
-  }
-  return "CASH";
-}
-
-function getPaymentMethodDetails(method: string, midtransOrderId?: string | null) {
-  const m = String(method || "").toUpperCase();
-  if (m === "MIDTRANS" || m === "ONLINE" || m === "PAKASIR" || m === "QRIS" || Boolean(midtransOrderId)) {
-    return {
-      type: "MIDTRANS",
-      badgeText: "Portal Online (QRIS / Pakasir)",
-      amountTitle: "Jumlah Nominal Pembayaran Online Diterima",
-      methodLabel: "Portal Online (QRIS / Pakasir Gateway)",
-      noteText: "• Simpan kuitansi ini sebagai bukti pembayaran transaksi online (QRIS/Pakasir) yang sah.",
-      badgeColor: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
-    };
-  }
-  if (m === "TRANSFER") {
-    return {
-      type: "TRANSFER",
-      badgeText: "Transfer Bank (BSI)",
-      amountTitle: "Jumlah Nominal Transfer Diterima",
-      methodLabel: "Transfer Bank (TF Manual / Rekening BSI)",
-      noteText: "• Simpan kuitansi ini sebagai bukti pembayaran transfer bank yang sah.",
-      badgeColor: "bg-sky-500/15 text-sky-400 border-sky-500/30",
-    };
-  }
-  return {
-    type: "CASH",
-    badgeText: "Tunai / Kasir Loket",
-    amountTitle: "Jumlah Nominal Tunai Diterima",
-    methodLabel: "Tunai / Kasir Loket Offline",
-    noteText: "• Simpan kuitansi ini sebagai bukti pembayaran tunai yang sah.",
-    badgeColor: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  };
-}
+const getInvoiceTypeName = getInvoiceTypeLabel;
 
 export default function PaymentsPage() {
   const { user } = useAuthStore();
@@ -151,7 +59,7 @@ export default function PaymentsPage() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [receiptData, setReceiptData] = useState<any | null>(null);
+  const [receiptData, setReceiptData] = useState<PaymentReceiptData | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
 
   // Print Selection Modal states
@@ -167,15 +75,11 @@ export default function PaymentsPage() {
     setError(null);
     setSuccessMsg(null);
     try {
-      const payload: any = {};
+      const res = await paymentService.syncPakasir(foundStudent?.studentNumber);
+      setSuccessMsg(res.message || "Sinkronisasi status transaksi Pakasir berhasil");
       if (foundStudent) {
-        payload.studentNumber = foundStudent.studentNumber;
-      }
-      const res = await api.post("/invoices/pakasir/sync", payload);
-      setSuccessMsg(res.data.message || "Sinkronisasi status transaksi Pakasir berhasil");
-      if (foundStudent) {
-        const invResponse = await api.get(`/invoices/student/${foundStudent.studentNumber}`);
-        setStudentInvoices(invResponse.data.data || []);
+        const invoices = await paymentService.fetchStudentInvoices(foundStudent.studentNumber);
+        setStudentInvoices(invoices);
       }
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyinkronkan status transaksi Pakasir");
@@ -187,8 +91,8 @@ export default function PaymentsPage() {
   // Fetch tariffs on mount to help calculate discounted estimates
   const fetchTariffs = async () => {
     try {
-      const response = await api.get("/spp-tariffs");
-      setTariffs(response.data.data);
+      const data = await paymentService.fetchSppTariffs();
+      setTariffs(data);
     } catch (err) {
       console.error("Gagal memuat tarif SPP", err);
     }
@@ -197,17 +101,6 @@ export default function PaymentsPage() {
   useEffect(() => {
     fetchTariffs();
   }, []);
-
-  const getInvoiceTypeName = (type: string) => {
-    if (type === "SPP") return "SPP Bulanan";
-    if (type === "UANG_PENGEMBANGAN") return "Uang Pengembangan";
-    if (type === "UANG_PERALATAN") return "Uang Peralatan";
-    if (type === "EKSTRAKURIKULER") return "Uang Ekstrakurikuler (Ekskul)";
-    if (type === "DAFTAR_ULANG") return "Uang Daftar Ulang";
-    if (type === "SERAGAM") return "Uang Seragam";
-    if (type === "FULLDAY") return "Biaya Fullday Bulanan";
-    return type;
-  };
 
   const getNonSppDetails = (type: typeof invoiceType) => {
     let inv;
@@ -268,8 +161,8 @@ export default function PaymentsPage() {
   // Helper to fetch student invoices for specific year
   const fetchStudentInvoices = async (studentNum: string, year: number) => {
     try {
-      const invResponse = await api.get(`/invoices/student/${studentNum}?year=${year}`);
-      setStudentInvoices(invResponse.data.data || invResponse.data.allInvoices || []);
+      const invoices = await paymentService.fetchStudentInvoices(studentNum, year);
+      setStudentInvoices(invoices);
     } catch (err) {
       console.error("Gagal mengambil data invoice siswa", err);
     }
@@ -295,8 +188,7 @@ export default function PaymentsPage() {
     setStudentInvoices([]);
 
     try {
-      const response = await api.get(`/students?search=${encodeURIComponent(nisQuery.trim())}`);
-      const studentsList: Student[] = response.data.data;
+      const studentsList = await paymentService.searchStudents(nisQuery);
       const match = studentsList.find(
         (s) => s.studentNumber.toLowerCase() === nisQuery.trim().toLowerCase()
       );
@@ -334,8 +226,8 @@ export default function PaymentsPage() {
         paymentMethod: offlinePaymentMethod,
       };
 
-      const response = await api.post("/invoices/pay-offline", payload);
-      const rawData = response.data.data?.invoice || response.data.data || {};
+      const response = await paymentService.submitOfflinePayment(payload);
+      const rawData: any = (response.data as any)?.invoice || response.data || {};
       const serverAmountPaid = Number(rawData.amountPaid ?? rawData.amount ?? enteredPayment ?? 0);
       const serverInvoiceAmount = Number(rawData.invoiceAmount ?? rawData.amount ?? serverAmountPaid);
       const serverTotalPaid = Number(rawData.totalPaid ?? serverAmountPaid);
@@ -358,7 +250,7 @@ export default function PaymentsPage() {
         status: serverStatus,
       };
       setSuccessMsg(
-        response.data.message ||
+        response.message ||
           (offlinePaymentMethod === "TRANSFER"
             ? "Pembayaran transfer bank berhasil diverifikasi & diproses"
             : "Pembayaran tunai berhasil diproses")
@@ -384,7 +276,7 @@ export default function PaymentsPage() {
       const alreadyPaid = (payModalInvoice.transactions || []).reduce((sum, tx) => sum + tx.amount, 0);
       const remainingToPay = Math.max(0, payModalInvoice.amount - alreadyPaid) || payModalInvoice.amount;
 
-      const res = await api.post("/invoices/pay-offline", {
+      const res = await paymentService.submitOfflinePayment({
         studentNumber: foundStudent.studentNumber,
         month: payModalInvoice.month,
         year: payModalInvoice.year,
@@ -392,7 +284,7 @@ export default function PaymentsPage() {
         paymentAmount: remainingToPay,
         paymentMethod: method,
       });
-      const rawData = res.data?.data?.invoice || res.data?.data || {};
+      const rawData: any = (res.data as any)?.invoice || res.data || {};
       const serverAmountPaid = Number(rawData.amountPaid ?? rawData.amount ?? remainingToPay);
       const serverInvoiceAmount = Number(rawData.invoiceAmount ?? rawData.amount ?? payModalInvoice.amount);
       const serverTotalPaid = Number(rawData.totalPaid ?? alreadyPaid + serverAmountPaid);
@@ -1278,7 +1170,7 @@ export default function PaymentsPage() {
                                      onClick={async () => {
                                        if (confirm(`Apakah Anda yakin ingin MENGHAPUS data tagihan beserta riwayat transaksinya dari database? Tindakan ini tidak dapat dibatalkan.`)) {
                                          try {
-                                           await api.delete(`/invoices/${inv.id}`);
+                                           await paymentService.deleteInvoice(inv.id);
                                            fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
                                            setReceiptData(null);
                                            setShowReceiptModal(false);
@@ -1315,7 +1207,7 @@ export default function PaymentsPage() {
                                   onClick={async () => {
                                     if (confirm(`Apakah Anda yakin ingin membatalkan pelunasan tagihan ini (Set Belum Lunas)? Semua riwayat transaksi kasir untuk tagihan ini akan terhapus.`)) {
                                       try {
-                                        await api.put(`/invoices/${inv.id}/status`, { status: "PENDING" });
+                                        await paymentService.updateInvoiceStatus(inv.id, "PENDING");
                                         fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
                                         setReceiptData(null);
                                         setShowReceiptModal(false);
@@ -1333,7 +1225,7 @@ export default function PaymentsPage() {
                                   onClick={async () => {
                                     if (confirm(`Apakah Anda yakin ingin MENGHAPUS data tagihan beserta riwayat transaksinya dari database? Tindakan ini tidak dapat dibatalkan.`)) {
                                       try {
-                                        await api.delete(`/invoices/${inv.id}`);
+                                        await paymentService.deleteInvoice(inv.id);
                                         fetchStudentInvoices(foundStudent.studentNumber, selectedYear);
                                         setReceiptData(null);
                                         setShowReceiptModal(false);
