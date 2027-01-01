@@ -41,27 +41,49 @@ export default function ClassRecapPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
-  const [filterYear, setFilterYear] = useState<number>(new Date().getFullYear());
-  const [filterMonth, setFilterMonth] = useState<number>(new Date().getMonth() + 1);
+  const defaultYear = new Date().getFullYear();
+  const defaultMonth = new Date().getMonth() + 1;
+
+  // Draft Filters (only applied when user clicks "Terapkan Filter")
+  const [filterYear, setFilterYear] = useState<number>(defaultYear);
+  const [filterMonth, setFilterMonth] = useState<number>(defaultMonth);
   const [filterUnitId, setFilterUnitId] = useState<string>("all");
+
+  const [appliedFilters, setAppliedFilters] = useState({
+    year: defaultYear,
+    month: defaultMonth,
+    unitId: "all",
+  });
 
   const isUnitAdmin = user?.role === "UNIT_ADMIN";
   const isWaliKelas = user?.role === "WALI_KELAS";
 
-  const fetchClassRecap = async () => {
+  const hasPendingFilterChanges =
+    filterYear !== appliedFilters.year ||
+    filterMonth !== appliedFilters.month ||
+    filterUnitId !== appliedFilters.unitId;
+
+  const hasNonDefaultFilters =
+    filterYear !== defaultYear ||
+    filterMonth !== defaultMonth ||
+    filterUnitId !== "all" ||
+    appliedFilters.year !== defaultYear ||
+    appliedFilters.month !== defaultMonth ||
+    appliedFilters.unitId !== "all";
+
+  const fetchClassRecap = async (filtersToUse = appliedFilters) => {
     setLoading(true);
     setError(null);
     try {
       const params: any = {
-        year: filterYear,
-        upToMonth: filterMonth,
+        year: filtersToUse.year,
+        upToMonth: filtersToUse.month,
       };
 
       if (isWaliKelas || isUnitAdmin) {
         params.schoolUnitId = user?.schoolUnitId;
-      } else if (filterUnitId !== "all") {
-        params.schoolUnitId = Number(filterUnitId);
+      } else if (filtersToUse.unitId !== "all") {
+        params.schoolUnitId = Number(filtersToUse.unitId);
       }
 
       const response = await api.get("/invoices/class-recap", { params });
@@ -74,8 +96,39 @@ export default function ClassRecapPage() {
   };
 
   useEffect(() => {
-    fetchClassRecap();
-  }, [filterYear, filterMonth, filterUnitId]);
+    fetchClassRecap(appliedFilters);
+  }, [appliedFilters]);
+
+  const handleApplyFilters = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const nextFilters = {
+      year: filterYear,
+      month: filterMonth,
+      unitId: filterUnitId,
+    };
+    const isSame =
+      nextFilters.year === appliedFilters.year &&
+      nextFilters.month === appliedFilters.month &&
+      nextFilters.unitId === appliedFilters.unitId;
+
+    if (isSame) {
+      fetchClassRecap(nextFilters);
+    } else {
+      setAppliedFilters(nextFilters);
+    }
+  };
+
+  const handleResetFilters = () => {
+    const resetState = {
+      year: defaultYear,
+      month: defaultMonth,
+      unitId: "all",
+    };
+    setFilterYear(defaultYear);
+    setFilterMonth(defaultMonth);
+    setFilterUnitId("all");
+    setAppliedFilters(resetState);
+  };
 
   // Client-side CSV export of class recap
   const handleExportCsv = () => {
@@ -182,57 +235,97 @@ export default function ClassRecapPage() {
       </div>
 
       {/* Filter and Period Selection Box */}
-      <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
-        
-        {/* Period Selection */}
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] text-slate-400">Hingga Periode:</span>
-          </div>
+      <form
+        onSubmit={handleApplyFilters}
+        className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl space-y-3 backdrop-blur-md"
+      >
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          {/* Period Selection */}
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px] text-slate-400">Hingga Periode:</span>
+            </div>
 
-          <select
-            value={filterMonth}
-            onChange={(e) => setFilterMonth(Number(e.target.value))}
-            className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
-          >
-            {MONTHS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="number"
-            min="2000"
-            max="9999"
-            value={filterYear}
-            onChange={(e) => setFilterYear(Number(e.target.value))}
-            className="bg-slate-950 border border-slate-800 text-slate-350 px-2 py-1.5 rounded-lg text-[11px] w-20 text-center focus:outline-none focus:border-indigo-500 transition-colors"
-          />
-        </div>
-
-        {/* Unit selection filter */}
-        {!isWaliKelas && !isUnitAdmin && (
-          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] font-medium text-slate-400">Filter Unit:</span>
             <select
-              value={filterUnitId}
-              onChange={(e) => setFilterUnitId(e.target.value)}
+              value={filterMonth}
+              onChange={(e) => setFilterMonth(Number(e.target.value))}
               className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
             >
-              <option value="all">Semua Unit</option>
-              {SCHOOL_UNITS.map((u) => (
-                <option key={u.id} value={u.id}>
-                  Unit {u.name}
+              {MONTHS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.name}
                 </option>
               ))}
             </select>
+
+            <input
+              type="number"
+              min="2000"
+              max="9999"
+              value={filterYear}
+              onChange={(e) => setFilterYear(Number(e.target.value))}
+              className="bg-slate-950 border border-slate-800 text-slate-350 px-2 py-1.5 rounded-lg text-[11px] w-20 text-center focus:outline-none focus:border-indigo-500 transition-colors"
+            />
           </div>
-        )}
-      </div>
+
+          {/* Unit selection filter */}
+          {!isWaliKelas && !isUnitAdmin && (
+            <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+              <Filter className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px] font-medium text-slate-400">Filter Unit:</span>
+              <select
+                value={filterUnitId}
+                onChange={(e) => setFilterUnitId(e.target.value)}
+                className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                <option value="all">Semua Unit</option>
+                {SCHOOL_UNITS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    Unit {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* Apply & Reset actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+          <span className="text-[11px] text-slate-500">
+            {hasPendingFilterChanges ? (
+              <span className="text-amber-400 font-medium">
+                Perubahan filter belum diterapkan — klik Terapkan Filter untuk memuat rekap kelas.
+              </span>
+            ) : (
+              "Pilih periode atau unit sekolah lalu klik Terapkan Filter."
+            )}
+          </span>
+          <div className="flex items-center gap-2">
+            {hasNonDefaultFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                hasPendingFilterChanges
+                  ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-400/40"
+                  : "bg-indigo-600/80 hover:bg-indigo-600 text-white"
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              Terapkan Filter
+            </button>
+          </div>
+        </div>
+      </form>
 
       {/* Main Class Recap Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
