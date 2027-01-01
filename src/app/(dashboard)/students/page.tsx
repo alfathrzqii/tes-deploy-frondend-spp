@@ -51,13 +51,35 @@ export default function StudentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Filters
+  // Draft Filters (form controls — only applied when user clicks "Terapkan Filter")
   const [searchTerm, setSearchTerm] = useState("");
   const [filterUnitId, setFilterUnitId] = useState<string>("all");
   const [filterClass, setFilterClass] = useState("");
   const [filterDiscount, setFilterDiscount] = useState<string>("all");
+  const [appliedFilters, setAppliedFilters] = useState({
+    searchTerm: "",
+    unitId: "all",
+    className: "",
+    discount: "all",
+  });
   const [allDbStudents, setAllDbStudents] = useState<Student[]>([]);
   const [activeTab, setActiveTab] = useState<"active" | "ppdb" | "canceled">("active");
+
+  const hasPendingFilterChanges =
+    searchTerm.trim() !== appliedFilters.searchTerm ||
+    filterUnitId !== appliedFilters.unitId ||
+    filterClass !== appliedFilters.className ||
+    filterDiscount !== appliedFilters.discount;
+
+  const hasActiveFilters =
+    Boolean(appliedFilters.searchTerm) ||
+    appliedFilters.unitId !== "all" ||
+    Boolean(appliedFilters.className) ||
+    appliedFilters.discount !== "all" ||
+    Boolean(searchTerm.trim()) ||
+    filterUnitId !== "all" ||
+    Boolean(filterClass) ||
+    filterDiscount !== "all";
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -150,13 +172,13 @@ export default function StudentsPage() {
     return combined.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }, [effectiveUnitId, allDbStudents]);
 
-  const fetchStudents = async () => {
+  const fetchStudents = async (filtersToUse = appliedFilters) => {
     setLoading(true);
     setError(null);
     try {
       const params: any = {};
-      if (searchTerm.trim()) {
-        params.search = searchTerm.trim();
+      if (filtersToUse.searchTerm.trim()) {
+        params.search = filtersToUse.searchTerm.trim();
       }
       
       // Filter limits based on role
@@ -166,20 +188,20 @@ export default function StudentsPage() {
       } else {
         if (isUnitAdmin) {
           params.schoolUnitId = user?.schoolUnitId;
-        } else if (filterUnitId !== "all") {
-          params.schoolUnitId = Number(filterUnitId);
+        } else if (filtersToUse.unitId !== "all") {
+          params.schoolUnitId = Number(filtersToUse.unitId);
         }
         
         if (activeTab === "ppdb") {
           params.className = "PPDB";
         } else if (activeTab === "active") {
           params.excludePpdb = "true";
-          if (filterClass.trim()) {
-            params.className = filterClass.trim();
+          if (filtersToUse.className.trim()) {
+            params.className = filtersToUse.className.trim();
           }
         } else if (activeTab === "canceled") {
-          if (filterClass.trim()) {
-            params.className = filterClass.trim();
+          if (filtersToUse.className.trim()) {
+            params.className = filtersToUse.className.trim();
           }
         }
       }
@@ -190,8 +212,8 @@ export default function StudentsPage() {
         params.status = "ACTIVE";
       }
 
-      if (filterDiscount !== "all") {
-        params.discount = filterDiscount;
+      if (filtersToUse.discount !== "all") {
+        params.discount = filtersToUse.discount;
       }
 
       const response = await api.get("/students", { params });
@@ -203,15 +225,45 @@ export default function StudentsPage() {
     }
   };
 
-  // Fetch on filters or tab change
+  // Fetch only when appliedFilters or activeTab changes (explicit Apply Filter)
   useEffect(() => {
-    fetchStudents();
-  }, [filterUnitId, filterClass, filterDiscount, activeTab]);
+    fetchStudents(appliedFilters);
+  }, [appliedFilters, activeTab]);
 
-  // Handle Search submit
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchStudents();
+  // Apply draft filters explicitly
+  const handleApplyFilters = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const nextFilters = {
+      searchTerm: searchTerm.trim(),
+      unitId: filterUnitId,
+      className: filterClass,
+      discount: filterDiscount,
+    };
+    const isSame =
+      nextFilters.searchTerm === appliedFilters.searchTerm &&
+      nextFilters.unitId === appliedFilters.unitId &&
+      nextFilters.className === appliedFilters.className &&
+      nextFilters.discount === appliedFilters.discount;
+
+    if (isSame) {
+      fetchStudents(nextFilters);
+    } else {
+      setAppliedFilters(nextFilters);
+    }
+  };
+
+  const handleResetFilters = () => {
+    const emptyFilters = {
+      searchTerm: "",
+      unitId: "all",
+      className: "",
+      discount: "all",
+    };
+    setSearchTerm("");
+    setFilterUnitId("all");
+    setFilterClass("");
+    setFilterDiscount("all");
+    setAppliedFilters(emptyFilters);
   };
 
   const openCreateModal = () => {
@@ -914,93 +966,128 @@ export default function StudentsPage() {
       )}
 
       {/* Filters and search area */}
-      <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
-        {/* Search Bar Form */}
-        <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
-          <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Cari siswa berdasarkan NIS atau Nama..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
-          />
-          <button
-            type="submit"
-            className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
-          >
-            Cari
-          </button>
-        </form>
+      <form
+        onSubmit={handleApplyFilters}
+        className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl space-y-3 backdrop-blur-md"
+      >
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+          {/* Search Bar */}
+          <div className="relative w-full md:max-w-md">
+            <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-500" />
+            <input
+              type="text"
+              placeholder="Cari siswa berdasarkan NIS atau Nama..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-4 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
 
-        <div className="flex flex-wrap items-center gap-4 shrink-0 self-start md:self-auto">
-          {/* School Unit filter (Hidden for Wali Kelas who is locked to their unit) */}
-          {!isUnitAdmin && !isWaliKelas && (
+          <div className="flex flex-wrap items-center gap-3 shrink-0 self-start md:self-auto">
+            {/* School Unit filter (Hidden for Wali Kelas who is locked to their unit) */}
+            {!isUnitAdmin && !isWaliKelas && (
+              <div className="flex items-center gap-2">
+                <Filter className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-[11px] font-medium text-slate-400">Unit:</span>
+                <select
+                  value={filterUnitId}
+                  onChange={(e) => setFilterUnitId(e.target.value)}
+                  className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+                >
+                  <option value="all">Semua Unit</option>
+                  {SCHOOL_UNITS.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      Unit {u.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Class filter (Hidden for Wali Kelas who is locked to their class) */}
+            {!isWaliKelas && (
+              <div className="flex items-center gap-2">
+                <Filter className={`w-3.5 h-3.5 ${!effectiveUnitId ? "text-slate-700" : "text-slate-500"}`} />
+                <span className={`text-[11px] font-medium ${!effectiveUnitId ? "text-slate-600" : "text-slate-400"}`}>
+                  Kelas:
+                </span>
+                <select
+                  value={filterClass}
+                  onChange={(e) => setFilterClass(e.target.value)}
+                  disabled={!effectiveUnitId}
+                  className={`bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none transition-colors ${
+                    !effectiveUnitId
+                      ? "opacity-50 cursor-not-allowed text-slate-600 border-slate-900 bg-slate-950/50"
+                      : "text-slate-300 focus:border-indigo-500 cursor-pointer hover:border-slate-700"
+                  }`}
+                >
+                  <option value="">
+                    {!effectiveUnitId
+                      ? "Pilih Unit Terlebih Dahulu"
+                      : `Semua Kelas (${SCHOOL_UNITS.find((u) => u.id === effectiveUnitId)?.name || ""})`}
+                  </option>
+                  {currentUnitClasses.map((c) => (
+                    <option key={c} value={c}>
+                      Kelas {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Discount filter */}
             <div className="flex items-center gap-2">
               <Filter className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px] font-medium text-slate-400">Filter Unit:</span>
+              <span className="text-[11px] font-medium text-slate-400">Diskon:</span>
               <select
-                value={filterUnitId}
-                onChange={(e) => setFilterUnitId(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+                value={filterDiscount}
+                onChange={(e) => setFilterDiscount(e.target.value)}
+                className="bg-slate-950 border border-slate-800 text-slate-350 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
               >
-                <option value="all">Semua Unit</option>
-                {SCHOOL_UNITS.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    Unit {u.name}
-                  </option>
-                ))}
+                <option value="all">Semua Siswa</option>
+                <option value="yes">Memiliki Diskon</option>
+                <option value="no">Tanpa Diskon</option>
               </select>
             </div>
-          )}
-
-          {/* Class filter (Hidden for Wali Kelas who is locked to their class) */}
-          {!isWaliKelas && (
-            <div className="flex items-center gap-2">
-              <Filter className={`w-3.5 h-3.5 ${!effectiveUnitId ? "text-slate-700" : "text-slate-500"}`} />
-              <span className={`text-[11px] font-medium ${!effectiveUnitId ? "text-slate-600" : "text-slate-400"}`}>
-                Filter Kelas:
-              </span>
-              <select
-                value={filterClass}
-                onChange={(e) => setFilterClass(e.target.value)}
-                disabled={!effectiveUnitId}
-                className={`bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none transition-colors ${
-                  !effectiveUnitId
-                    ? "opacity-50 cursor-not-allowed text-slate-600 border-slate-900 bg-slate-950/50"
-                    : "text-slate-300 focus:border-indigo-500 cursor-pointer hover:border-slate-700"
-                }`}
-              >
-                <option value="">
-                  {!effectiveUnitId
-                    ? "Pilih Unit Terlebih Dahulu"
-                    : `Semua Kelas (${SCHOOL_UNITS.find((u) => u.id === effectiveUnitId)?.name || ""})`}
-                </option>
-                {currentUnitClasses.map((c) => (
-                  <option key={c} value={c}>
-                    Kelas {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Discount filter */}
-          <div className="flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] font-medium text-slate-400">Filter Diskon:</span>
-            <select
-              value={filterDiscount}
-              onChange={(e) => setFilterDiscount(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-350 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
-            >
-              <option value="all">Semua Siswa</option>
-              <option value="yes">Memiliki Diskon</option>
-              <option value="no">Tanpa Diskon</option>
-            </select>
           </div>
         </div>
-      </div>
+
+        {/* Apply & Reset Action Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+          <span className="text-[11px] text-slate-500">
+            {hasPendingFilterChanges ? (
+              <span className="text-amber-400 font-medium">
+                Perubahan filter belum diterapkan — klik Terapkan Filter untuk memuat data.
+              </span>
+            ) : (
+              "Atur filter di atas lalu klik Terapkan Filter untuk memperbarui daftar siswa."
+            )}
+          </span>
+          <div className="flex items-center gap-2">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                hasPendingFilterChanges
+                  ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-400/40"
+                  : "bg-indigo-600/80 hover:bg-indigo-600 text-white"
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              Terapkan Filter
+            </button>
+          </div>
+        </div>
+      </form>
 
       {/* Main Students Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
