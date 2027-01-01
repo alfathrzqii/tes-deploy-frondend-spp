@@ -36,6 +36,11 @@ export const SCHOOL_UNITS: SchoolUnitOption[] = [
       "6 Marwa", "6 Mina", "6 Shofa",
     ],
   },
+  {
+    id: 4,
+    name: "TPA",
+    classes: ["TPA"],
+  },
 ];
 
 export const ALL_PRESET_CLASSES: string[] = SCHOOL_UNITS.flatMap((u) => u.classes);

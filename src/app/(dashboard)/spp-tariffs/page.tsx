@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
@@ -619,7 +617,7 @@ export default function SppTariffsPage() {
               : activeTab === "extra"
               ? "Tambah Tarif Ekstra/Peralatan"
               : activeTab === "sd-extra"
-              ? "Tambah Eskkul SD"
+              ? "Tambah Ekskul SD"
               : "Tambah Tarif Fullday"}
           </button>
         )}
@@ -907,7 +905,7 @@ export default function SppTariffsPage() {
               </div>
             ) : sdExtras.length === 0 ? (
               <div className="p-12 text-center text-xs text-slate-500">
-                Belum ada data kegiatan ekstrakurikuler SD. Klik "Tambah Eskkul SD" untuk memulai.
+                Belum ada data kegiatan ekstrakurikuler SD. Klik "Tambah Ekskul SD" untuk memulai.
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
@@ -937,14 +935,14 @@ export default function SppTariffsPage() {
                             <button
                               onClick={() => openSdEditModal(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                              title="Edit Eskkul"
+                              title="Edit Ekskul"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleSdDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
-                              title="Hapus Eskkul"
+                              title="Hapus Ekskul"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
