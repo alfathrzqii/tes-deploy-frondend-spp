@@ -68,11 +68,44 @@ function handleSessionExpired(isAuthMeRequest: boolean) {
   }
 }
 
-// Response interceptor: silent single-flight refresh on 401 before redirecting to login
+export function appendRequestIdToServerError(
+  message: string,
+  requestId: string | undefined | null
+): string {
+  const cleanId = requestId?.trim();
+  if (!cleanId) {
+    return message;
+  }
+  const shortRef = cleanId.slice(0, 12);
+  if (message.includes(shortRef)) {
+    return message;
+  }
+  return `${message} (Ref: ${shortRef})`;
+}
+
+// Response interceptor: silent single-flight refresh on 401 and attach requestId on 5xx errors
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config as RetriableRequestConfig | undefined;
+
+    if (error.response?.status >= 500) {
+      const responseData = error.response?.data;
+      const headerRequestId =
+        error.response?.headers?.["x-request-id"] ||
+        error.response?.headers?.["X-Request-Id"];
+      const requestId =
+        (typeof responseData?.requestId === "string" && responseData.requestId) ||
+        (typeof headerRequestId === "string" ? headerRequestId : undefined);
+
+      if (responseData && typeof responseData === "object" && requestId) {
+        const baseMsg =
+          typeof responseData.message === "string" && responseData.message.trim()
+            ? responseData.message
+            : "Terjadi kesalahan internal pada server";
+        responseData.message = appendRequestIdToServerError(baseMsg, requestId);
+      }
+    }
 
     if (error.response?.status === 401 && originalRequest) {
       const requestUrl = String(originalRequest.url || "");
