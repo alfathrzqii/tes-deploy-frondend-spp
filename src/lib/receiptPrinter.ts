@@ -1,6 +1,9 @@
 /**
  * Helper cetak kuitansi resmi SIKUAT untuk Wali Murid & Kasir
  */
+import { formatRupiah, formatTerbilang, terbilang } from "@/lib/formatters";
+
+export { formatRupiah, formatTerbilang };
 
 export function escapeHtml(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -12,33 +15,318 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function terbilang(nilai: number): string {
-  const angka = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
-  const count = Math.abs(Math.floor(nilai));
-
-  if (count < 12) return angka[count] || "";
-  if (count < 20) return terbilang(count - 10) + " Belas";
-  if (count < 100) return (terbilang(Math.floor(count / 10)) + " Puluh " + terbilang(count % 10)).trim();
-  if (count < 200) return ("Seratus " + terbilang(count - 100)).trim();
-  if (count < 1000) return (terbilang(Math.floor(count / 100)) + " Ratus " + terbilang(count % 100)).trim();
-  if (count < 2000) return ("Seribu " + terbilang(count - 1000)).trim();
-  if (count < 1000000) return (terbilang(Math.floor(count / 1000)) + " Ribu " + terbilang(count % 1000)).trim();
-  if (count < 1000000000) return (terbilang(Math.floor(count / 1000000)) + " Juta " + terbilang(count % 1000000)).trim();
-  return count.toString();
+export interface A4ReceiptSlotItem {
+  receiptNo: string;
+  dateStr: string;
+  isPaid: boolean;
+  parentName: string;
+  parentSignName?: string;
+  studentName: string;
+  studentNumber: string;
+  className: string;
+  unitName: string;
+  periodDesc: string;
+  paymentMethodLabel: string;
+  amount: number;
+  cashierName: string;
 }
 
-export function formatTerbilang(amount: number): string {
-  if (!amount || amount <= 0) return "# Nol Rupiah #";
-  const words = terbilang(amount).trim();
-  return `# ${words} Rupiah #`;
-}
+export function printA4FourSlotReceipt(
+  documentTitle: string,
+  items: A4ReceiptSlotItem[]
+): void {
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) return;
+  printWindow.opener = null;
 
-export function formatRupiah(value: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(value);
+  const selectedFour = items.slice(0, 4);
+  const slotsHtml = Array.from({ length: 4 })
+    .map((_, slotIdx) => {
+      const slot = selectedFour[slotIdx];
+      if (!slot) {
+        return `
+          <div class="receipt-slot empty-slot">
+            <div class="empty-slot-text">
+              <span>Potongan Kertas A4 (Kosong)</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const itemAmountText = escapeHtml(formatRupiah(slot.amount));
+      const itemTerbilang = escapeHtml(`${terbilang(slot.amount)} Rupiah`);
+      const safeReceiptNo = escapeHtml(slot.receiptNo);
+      const safeDateStr = escapeHtml(slot.dateStr);
+      const safeParentName = escapeHtml(slot.parentName);
+      const safeParentSignName = escapeHtml(slot.parentSignName || slot.parentName);
+      const safeStudentName = escapeHtml(slot.studentName);
+      const safeStudentNumber = escapeHtml(slot.studentNumber);
+      const safeClassName = escapeHtml(slot.className);
+      const safeUnitName = escapeHtml(slot.unitName);
+      const safePeriodDesc = escapeHtml(slot.periodDesc);
+      const safeMethod = escapeHtml(slot.paymentMethodLabel);
+      const safeCashierName = escapeHtml(slot.cashierName);
+
+      return `
+        <div class="receipt-slot">
+          <div class="stamp">${slot.isPaid ? "LUNAS" : "BELUM LUNAS"}</div>
+          <div class="header">
+            <div>
+              <div class="school-title">Yayasan Al Uswah Terpadu</div>
+              <div class="school-sub">SIKUAT Keuangan Sekolah</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="kw-no">${safeReceiptNo}</div>
+              <div class="kw-date">${safeDateStr}</div>
+            </div>
+          </div>
+
+          <div class="title-banner">KWITANSI PEMBAYARAN</div>
+
+          <div class="row-data">
+            <div class="label">Telah Diterima Dari</div>
+            <div class="value" style="font-weight: 700;">${safeParentName} (Wali ${safeStudentName})</div>
+          </div>
+
+          <div class="row-data">
+            <div class="label">Nama Siswa / NIS</div>
+            <div class="value" style="font-weight: 600;">${safeStudentName} (NIS: ${safeStudentNumber})</div>
+          </div>
+
+          <div class="row-data">
+            <div class="label">Kelas / Unit</div>
+            <div class="value">Kelas ${safeClassName} / Unit ${safeUnitName}</div>
+          </div>
+
+          <div class="row-data">
+            <div class="label">Untuk Pembayaran</div>
+            <div class="value" style="font-weight: 600;">${safePeriodDesc}</div>
+          </div>
+
+          <div class="row-data">
+            <div class="label">Metode Pembayaran</div>
+            <div class="value">
+              <span class="badge-method">${safeMethod}</span>
+            </div>
+          </div>
+
+          <div class="row-data">
+            <div class="label">Jumlah Uang</div>
+            <div class="value" style="font-size: 11px; font-weight: 800; color: #1e3a8a;">${itemAmountText}</div>
+          </div>
+
+          <div class="terbilang-box">
+            Terbilang: ${itemTerbilang}
+          </div>
+
+          <div class="footer-receipt">
+            <div class="signature">
+              <div class="sig-title">Pembayar</div>
+              <div class="sig-name">${safeParentSignName}</div>
+            </div>
+            <div class="signature">
+              <div class="sig-title">Petugas Kasir</div>
+              <div class="sig-name">${safeCashierName}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>${escapeHtml(documentTitle)}</title>
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;850&display=swap');
+          @page { size: A4 portrait; margin: 3mm; }
+          * { box-sizing: border-box; }
+          html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            color: #0f172a;
+            background: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .a4-grid {
+            width: 200mm;
+            height: 280mm;
+            max-height: 280mm;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 4mm;
+            margin: 0 auto;
+            page-break-after: avoid;
+            page-break-inside: avoid;
+          }
+          .receipt-slot {
+            border: 1px dashed #64748b;
+            border-radius: 6px;
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            background: #ffffff;
+            height: 136mm;
+            max-height: 136mm;
+            overflow: hidden;
+          }
+          .empty-slot {
+            border: 1px dashed #cbd5e1;
+            background: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .empty-slot-text {
+            font-size: 9px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+          }
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1.5px solid #cbd5e1;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+          }
+          .school-title {
+            font-size: 10px;
+            font-weight: 850;
+            text-transform: uppercase;
+            color: #0f172a;
+            line-height: 1.2;
+          }
+          .school-sub {
+            font-size: 7.5px;
+            color: #64748b;
+            margin-top: 1px;
+          }
+          .kw-no {
+            font-size: 8px;
+            font-weight: 700;
+            color: #0f172a;
+            text-align: right;
+          }
+          .kw-date {
+            font-size: 7.5px;
+            color: #64748b;
+            text-align: right;
+          }
+          .title-banner {
+            text-align: center;
+            font-size: 10px;
+            font-weight: 850;
+            color: #1e3a8a;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 2px 0 6px 0;
+          }
+          .row-data {
+            display: flex;
+            margin-bottom: 4px;
+            font-size: 8.5px;
+            line-height: 1.3;
+          }
+          .label {
+            width: 95px;
+            font-weight: 600;
+            color: #475569;
+            flex-shrink: 0;
+          }
+          .value {
+            flex: 1;
+            border-bottom: 1px dashed #cbd5e1;
+            padding-bottom: 1px;
+            color: #0f172a;
+          }
+          .terbilang-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-style: italic;
+            font-weight: 600;
+            font-size: 7.5px;
+            color: #334155;
+            margin: 2px 0;
+          }
+          .badge-method {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            padding: 1px 4px;
+            font-weight: 700;
+            font-size: 7.5px;
+            border-radius: 3px;
+            text-transform: uppercase;
+          }
+          .stamp {
+            position: absolute;
+            bottom: 40px;
+            right: 12px;
+            transform: rotate(-6deg);
+            border: 2px solid #10b981;
+            color: #10b981;
+            font-size: 8.5px;
+            font-weight: 900;
+            padding: 2px 6px;
+            text-transform: uppercase;
+            border-radius: 4px;
+            letter-spacing: 1px;
+            opacity: 0.85;
+          }
+          .footer-receipt {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            padding-top: 2px;
+          }
+          .signature {
+            text-align: center;
+            width: 80px;
+          }
+          .sig-title {
+            font-size: 7.5px;
+            color: #64748b;
+            margin-bottom: 20px;
+          }
+          .sig-name {
+            font-weight: 700;
+            border-top: 1px solid #94a3b8;
+            padding-top: 2px;
+            font-size: 7.5px;
+            color: #0f172a;
+          }
+          @media print {
+            body { padding: 0; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="a4-grid">
+          ${slotsHtml}
+        </div>
+        <script>
+          window.onload = function() {
+            window.print();
+          }
+        </script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
 }
 
 export interface SingleReceiptParams {

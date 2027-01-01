@@ -1,10 +1,9 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
+import { MONTHS, formatRupiah } from "@/lib/formatters";
 import {
   Calendar,
   Filter,
@@ -32,21 +31,6 @@ interface ClassRecap {
 
 const getRecapNominal = (c: ClassRecap) => Number(c.totalUnpaidAmount ?? c.totalUnpaidNominal ?? 0);
 const getRecapUnitName = (c: ClassRecap) => c.schoolUnitName || c.schoolUnit || "-";
-
-const MONTHS = [
-  { value: 1, name: "Januari" },
-  { value: 2, name: "Februari" },
-  { value: 3, name: "Maret" },
-  { value: 4, name: "April" },
-  { value: 5, name: "Mei" },
-  { value: 6, name: "Juni" },
-  { value: 7, name: "Juli" },
-  { value: 8, name: "Agustus" },
-  { value: 9, name: "September" },
-  { value: 10, name: "Oktober" },
-  { value: 11, name: "November" },
-  { value: 12, name: "Desember" },
-];
 
 import { SCHOOL_UNITS } from "@/lib/classConstants";
 
@@ -92,14 +76,6 @@ export default function ClassRecapPage() {
   useEffect(() => {
     fetchClassRecap();
   }, [filterYear, filterMonth, filterUnitId]);
-
-  const formatRupiah = (value: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(value || 0);
-  };
 
   // Client-side CSV export of class recap
   const handleExportCsv = () => {

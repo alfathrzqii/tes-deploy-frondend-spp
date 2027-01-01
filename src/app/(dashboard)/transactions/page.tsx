@@ -1,10 +1,9 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
+import { formatRupiah } from "@/lib/formatters";
 import {
   Plus,
   BookOpen,
@@ -287,14 +286,6 @@ export default function TransactionsPage() {
   const getUnitName = (unitId: number) => {
 
     return SCHOOL_UNITS.find((u) => u.id === unitId)?.name || `Unit ${unitId}`;
-  };
-
-  const formatRupiah = (value: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(value);
   };
 
   const formatDate = (isoString: string) => {
