@@ -1,9 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
 import { formatRupiah } from "@/lib/formatters";
+import {
+  DatePeriodMode,
+  formatPeriodHeading,
+  getPaginationLabels,
+  getPeriodRange,
+  getWibTodayYmd,
+  isCurrentPeriod,
+  shiftPeriodRange,
+} from "@/lib/datePagination";
 import {
   Plus,
   BookOpen,
@@ -17,8 +26,13 @@ import {
   Filter,
   FileSpreadsheet,
   Edit2,
-  Trash2
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
 } from "lucide-react";
+
+type PaymentMethod = "CASH" | "TRANSFER" | "MIDTRANS" | "DOKU";
 
 interface Transaction {
   id: number;
@@ -26,7 +40,7 @@ interface Transaction {
   type: "INCOME" | "EXPENSE";
   categoryId: number;
   invoiceId: number | null;
-  paymentMethod: "CASH" | "TRANSFER" | "MIDTRANS";
+  paymentMethod: PaymentMethod;
   amount: number;
   description: string | null;
   schoolUnitId: number;
@@ -37,6 +51,17 @@ interface Transaction {
   recordedBy?: {
     name: string;
   } | null;
+}
+
+interface TransactionFilters {
+  periodMode: DatePeriodMode;
+  anchorDate: string;
+  startDate: string;
+  endDate: string;
+  unitId: string;
+  type: string;
+  categoryId: string;
+  method: string;
 }
 
 interface Category {
@@ -52,6 +77,27 @@ const SCHOOL_UNITS = [
   { id: 3, name: "SD" },
   { id: 4, name: "TPA" },
 ];
+
+const PERIOD_PRESETS: Array<{ mode: DatePeriodMode; label: string }> = [
+  { mode: "day", label: "Hari Ini" },
+  { mode: "week", label: "Minggu Ini" },
+  { mode: "month", label: "Bulan Ini" },
+  { mode: "custom", label: "Kustom" },
+];
+
+function createDefaultFilters(todayYmd: string = getWibTodayYmd()): TransactionFilters {
+  const monthRange = getPeriodRange("month", todayYmd);
+  return {
+    periodMode: "month",
+    anchorDate: todayYmd,
+    startDate: monthRange.startDate,
+    endDate: monthRange.endDate,
+    unitId: "all",
+    type: "all",
+    categoryId: "all",
+    method: "all",
+  };
+}
 
 export default function TransactionsPage() {
   const { user } = useAuthStore();
@@ -69,14 +115,14 @@ export default function TransactionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Filters State
-  const [filterUnitId, setFilterUnitId] = useState<string>("all");
-  const [filterType, setFilterType] = useState<string>("all");
-  const [filterCategoryId, setFilterCategoryId] = useState<string>("all");
-  const [filterStartDate, setFilterStartDate] = useState("");
-  const [filterEndDate, setFilterEndDate] = useState("");
-  const [filterMethod, setFilterMethod] = useState<string>("all");
-
+  // Filters State (draft inputs vs applied filters; defaults to Bulan Ini)
+  const [draftFilters, setDraftFilters] = useState<TransactionFilters>(() =>
+    createDefaultFilters()
+  );
+  const [appliedFilters, setAppliedFilters] = useState<TransactionFilters>(() =>
+    createDefaultFilters()
+  );
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -88,7 +134,7 @@ export default function TransactionsPage() {
   // Form Fields
   const [formType, setFormType] = useState<"INCOME" | "EXPENSE">("INCOME");
   const [formCategoryId, setFormCategoryId] = useState<string>("");
-  const [formMethod, setFormMethod] = useState<"CASH" | "TRANSFER" | "MIDTRANS">("CASH");
+  const [formMethod, setFormMethod] = useState<PaymentMethod>("CASH");
   const [formAmount, setFormAmount] = useState<string>("");
   const [formDescription, setFormDescription] = useState("");
   const [formUnitId, setFormUnitId] = useState<number>(3); // default SD
@@ -97,62 +143,159 @@ export default function TransactionsPage() {
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
 
   // Fetch Categories
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const response = await api.get("/categories");
       setCategories(response.data.data);
     } catch (err) {
       console.error("Gagal mengambil data kategori", err);
     }
-  };
+  }, []);
 
-  // Fetch Transactions and Summary
-  const fetchTransactions = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params: any = {};
-      
-      // Enforce schoolUnitId
-      if (isUnitAdmin) {
-        params.schoolUnitId = user.schoolUnitId;
-      } else if (filterUnitId !== "all") {
-        params.schoolUnitId = Number(filterUnitId);
+  // Fetch Transactions and Summary using explicit appliedFilters
+  const fetchTransactions = useCallback(
+    async (filtersToUse: TransactionFilters) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params: Record<string, string | number> = {};
+
+        // Enforce schoolUnitId
+        if (isUnitAdmin && user?.schoolUnitId) {
+          params.schoolUnitId = user.schoolUnitId;
+        } else if (!isUnitAdmin && filtersToUse.unitId !== "all") {
+          params.schoolUnitId = Number(filtersToUse.unitId);
+        }
+
+        if (filtersToUse.type !== "all") {
+          params.type = filtersToUse.type;
+        }
+
+        if (filtersToUse.categoryId !== "all") {
+          params.categoryId = Number(filtersToUse.categoryId);
+        }
+
+        if (filtersToUse.startDate) {
+          params.startDate = filtersToUse.startDate;
+        }
+
+        if (filtersToUse.endDate) {
+          params.endDate = filtersToUse.endDate;
+        }
+
+        const response = await api.get("/transactions", { params });
+        setTransactions(response.data.data);
+        setSummary(response.data.summary);
+      } catch (err: any) {
+        setError(err.response?.data?.message || "Gagal mengambil rekapitulasi buku kas");
+      } finally {
+        setLoading(false);
       }
-
-      if (filterType !== "all") {
-        params.type = filterType;
-      }
-
-      if (filterCategoryId !== "all") {
-        params.categoryId = Number(filterCategoryId);
-      }
-
-      if (filterStartDate) {
-        params.startDate = filterStartDate;
-      }
-
-      if (filterEndDate) {
-        params.endDate = filterEndDate;
-      }
-
-      const response = await api.get("/transactions", { params });
-      setTransactions(response.data.data);
-      setSummary(response.data.summary);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Gagal mengambil rekapitulasi buku kas");
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [isUnitAdmin, user?.schoolUnitId]
+  );
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
   useEffect(() => {
-    fetchTransactions();
-  }, [filterUnitId, filterType, filterCategoryId, filterStartDate, filterEndDate]);
+    fetchTransactions(appliedFilters);
+  }, [appliedFilters, refreshTick, fetchTransactions]);
+
+  // Select a period preset in draft filter state (does not auto-fetch until Terapkan Filter)
+  const handleSelectPeriodPreset = (mode: DatePeriodMode) => {
+    setError(null);
+    if (mode === "custom") {
+      setDraftFilters((prev) => ({ ...prev, periodMode: "custom" }));
+      return;
+    }
+
+    const todayYmd = getWibTodayYmd();
+    const range = getPeriodRange(mode, todayYmd);
+    setDraftFilters((prev) => ({
+      ...prev,
+      periodMode: mode,
+      anchorDate: todayYmd,
+      startDate: range.startDate,
+      endDate: range.endDate,
+    }));
+  };
+
+  // Apply draft filters explicitly on button click / form submit
+  const handleApplyFilters = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      draftFilters.startDate &&
+      draftFilters.endDate &&
+      draftFilters.startDate > draftFilters.endDate
+    ) {
+      setError("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.");
+      return;
+    }
+    setError(null);
+    setAppliedFilters({ ...draftFilters });
+  };
+
+  // Reset all filters back to default (Bulan Ini)
+  const handleResetFilters = () => {
+    setError(null);
+    const defaults = createDefaultFilters();
+    setDraftFilters(defaults);
+    setAppliedFilters(defaults);
+  };
+
+  // Date-based pagination: step backward (-1) or forward (+1) immediately on appliedFilters
+  const handlePaginatePeriod = (direction: -1 | 1) => {
+    const shifted = shiftPeriodRange(
+      appliedFilters.periodMode,
+      { startDate: appliedFilters.startDate, endDate: appliedFilters.endDate },
+      appliedFilters.anchorDate,
+      direction
+    );
+    if (!shifted) return;
+
+    setError(null);
+    const nextApplied: TransactionFilters = {
+      ...appliedFilters,
+      anchorDate: shifted.anchorDate,
+      startDate: shifted.startDate,
+      endDate: shifted.endDate,
+    };
+    setAppliedFilters(nextApplied);
+    setDraftFilters((prev) => ({
+      ...prev,
+      periodMode: nextApplied.periodMode,
+      anchorDate: shifted.anchorDate,
+      startDate: shifted.startDate,
+      endDate: shifted.endDate,
+    }));
+  };
+
+  // Quick jump back to today's day / week / month
+  const handleJumpToCurrentPeriod = () => {
+    const todayYmd = getWibTodayYmd();
+    const targetMode: Exclude<DatePeriodMode, "custom"> =
+      appliedFilters.periodMode === "custom" ? "month" : appliedFilters.periodMode;
+    const range = getPeriodRange(targetMode, todayYmd);
+
+    setError(null);
+    const nextApplied: TransactionFilters = {
+      ...appliedFilters,
+      periodMode: targetMode,
+      anchorDate: todayYmd,
+      startDate: range.startDate,
+      endDate: range.endDate,
+    };
+    setAppliedFilters(nextApplied);
+    setDraftFilters((prev) => ({
+      ...prev,
+      periodMode: targetMode,
+      anchorDate: todayYmd,
+      startDate: range.startDate,
+      endDate: range.endDate,
+    }));
+  };
 
   // Handle open create modal
   const openCreateModal = () => {
@@ -235,7 +378,7 @@ export default function TransactionsPage() {
         setSuccessMsg(response.data.message || "Transaksi berhasil diperbarui");
       }
       setIsModalOpen(false);
-      fetchTransactions();
+      setRefreshTick((prev) => prev + 1);
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menyimpan pencatatan transaksi");
     } finally {
@@ -254,7 +397,7 @@ export default function TransactionsPage() {
     try {
       const response = await api.delete(`/transactions/${id}`);
       setSuccessMsg(response.data.message || "Transaksi berhasil dihapus");
-      fetchTransactions();
+      setRefreshTick((prev) => prev + 1);
     } catch (err: any) {
       setError(err.response?.data?.message || "Gagal menghapus transaksi");
     } finally {
@@ -263,9 +406,13 @@ export default function TransactionsPage() {
   };
 
   const filteredTransactions = transactions.filter((tr) => {
-    if (filterMethod === "all") return true;
-    if (filterMethod === "online") return tr.paymentMethod === "MIDTRANS";
-    if (filterMethod === "cash") return tr.paymentMethod === "CASH" || tr.paymentMethod === "TRANSFER";
+    if (appliedFilters.method === "all") return true;
+    if (appliedFilters.method === "online") {
+      return tr.paymentMethod === "MIDTRANS" || tr.paymentMethod === "DOKU";
+    }
+    if (appliedFilters.method === "cash") {
+      return tr.paymentMethod === "CASH" || tr.paymentMethod === "TRANSFER";
+    }
     return true;
   });
 
@@ -279,12 +426,52 @@ export default function TransactionsPage() {
 
   const filteredBalance = filteredIncome - filteredExpense;
 
-  const totalIncome = filterMethod === "all" ? summary.totalIncome : filteredIncome;
-  const totalExpense = filterMethod === "all" ? summary.totalExpense : filteredExpense;
-  const currentBalance = filterMethod === "all" ? summary.currentBalance : filteredBalance;
+  const totalIncome = appliedFilters.method === "all" ? summary.totalIncome : filteredIncome;
+  const totalExpense = appliedFilters.method === "all" ? summary.totalExpense : filteredExpense;
+  const currentBalance = appliedFilters.method === "all" ? summary.currentBalance : filteredBalance;
+
+  const todayWib = getWibTodayYmd();
+  const defaultMonthRange = getPeriodRange("month", todayWib);
+  const isDefaultFilter = (f: TransactionFilters) =>
+    f.periodMode === "month" &&
+    f.startDate === defaultMonthRange.startDate &&
+    f.endDate === defaultMonthRange.endDate &&
+    f.unitId === "all" &&
+    f.type === "all" &&
+    f.categoryId === "all" &&
+    f.method === "all";
+
+  const hasPendingFilterChanges =
+    draftFilters.periodMode !== appliedFilters.periodMode ||
+    draftFilters.startDate !== appliedFilters.startDate ||
+    draftFilters.endDate !== appliedFilters.endDate ||
+    draftFilters.unitId !== appliedFilters.unitId ||
+    draftFilters.type !== appliedFilters.type ||
+    draftFilters.categoryId !== appliedFilters.categoryId ||
+    draftFilters.method !== appliedFilters.method;
+
+  const hasNonDefaultFilters =
+    !isDefaultFilter(draftFilters) || !isDefaultFilter(appliedFilters);
+
+  const activePeriodHeading = formatPeriodHeading(appliedFilters.periodMode, {
+    startDate: appliedFilters.startDate,
+    endDate: appliedFilters.endDate,
+  });
+  const paginationLabels = getPaginationLabels(appliedFilters.periodMode);
+  const canPaginatePeriod =
+    shiftPeriodRange(
+      appliedFilters.periodMode,
+      { startDate: appliedFilters.startDate, endDate: appliedFilters.endDate },
+      appliedFilters.anchorDate,
+      -1
+    ) !== null;
+  const isOnCurrentPeriod = isCurrentPeriod(
+    appliedFilters.periodMode,
+    { startDate: appliedFilters.startDate, endDate: appliedFilters.endDate },
+    todayWib
+  );
 
   const getUnitName = (unitId: number) => {
-
     return SCHOOL_UNITS.find((u) => u.id === unitId)?.name || `Unit ${unitId}`;
   };
 
@@ -304,13 +491,24 @@ export default function TransactionsPage() {
       new Date(t.date).toLocaleDateString("id-ID"),
       t.type === "INCOME" ? "Pemasukan" : "Pengeluaran",
       t.category?.name || "",
-      t.paymentMethod === "MIDTRANS" ? "Online" : t.paymentMethod,
+      t.paymentMethod === "MIDTRANS"
+        ? "Online"
+        : t.paymentMethod === "DOKU"
+        ? "Online (DOKU)"
+        : t.paymentMethod,
       t.amount,
       t.description || "",
       getUnitName(t.schoolUnitId),
     ]);
 
-    exportToCsv(`Laporan_Kasir_${new Date().toISOString().split("T")[0]}.csv`, headers, rows);
+    const rangeSuffix =
+      appliedFilters.startDate && appliedFilters.endDate
+        ? appliedFilters.startDate === appliedFilters.endDate
+          ? appliedFilters.startDate
+          : `${appliedFilters.startDate}_sd_${appliedFilters.endDate}`
+        : getWibTodayYmd();
+
+    exportToCsv(`Laporan_Kasir_${rangeSuffix}.csv`, headers, rows);
   };
 
   return (
@@ -330,7 +528,7 @@ export default function TransactionsPage() {
         <div className="flex gap-2 self-start sm:self-auto">
           <button
             onClick={handleExportCsv}
-            disabled={transactions.length === 0}
+            disabled={filteredTransactions.length === 0}
             className="inline-flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold shadow-md transition-all cursor-pointer disabled:opacity-50"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
@@ -389,6 +587,9 @@ export default function TransactionsPage() {
             <p className="text-xl font-extrabold text-emerald-400">
               {formatRupiah(totalIncome)}
             </p>
+            <p className="text-[10px] text-slate-500">
+              {activePeriodHeading.badge} · {activePeriodHeading.title}
+            </p>
           </div>
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
             <ArrowUpCircle className="w-6 h-6" />
@@ -404,20 +605,26 @@ export default function TransactionsPage() {
             <p className="text-xl font-extrabold text-rose-400">
               {formatRupiah(totalExpense)}
             </p>
+            <p className="text-[10px] text-slate-500">
+              {activePeriodHeading.badge} · {activePeriodHeading.title}
+            </p>
           </div>
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
             <ArrowDownCircle className="w-6 h-6" />
           </div>
         </div>
 
-        {/* Current Balance */}
+        {/* Period Balance */}
         <div className="bg-slate-900/40 border border-slate-800/80 p-5 rounded-2xl flex items-center justify-between backdrop-blur-md">
           <div className="space-y-1">
             <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-              Saldo Saat Ini
+              Saldo Periode
             </p>
             <p className="text-xl font-extrabold text-indigo-400">
               {formatRupiah(currentBalance)}
+            </p>
+            <p className="text-[10px] text-slate-500">
+              {activePeriodHeading.badge} · {activePeriodHeading.title}
             </p>
           </div>
           <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
@@ -426,12 +633,38 @@ export default function TransactionsPage() {
         </div>
       </div>
 
+      {/* Filters Form (explicit Apply Filter workflow) */}
+      <form
+        onSubmit={handleApplyFilters}
+        className="bg-slate-900/40 border border-slate-800/80 p-5 rounded-xl space-y-4 backdrop-blur-md text-xs"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-slate-400">
+            <Filter className="w-4 h-4 text-indigo-400" />
+            <span className="font-semibold text-white">Filter Jurnal Buku Kas</span>
+          </div>
 
-      {/* Filters Form */}
-      <div className="bg-slate-900/40 border border-slate-800/80 p-5 rounded-xl space-y-4 backdrop-blur-md text-xs">
-        <div className="flex items-center gap-2 text-slate-400">
-          <Filter className="w-4 h-4 text-indigo-400" />
-          <span className="font-semibold text-white">Filter Jurnal Buku Kas</span>
+          {/* Quick Period Presets */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 mr-1">Periode:</span>
+            {PERIOD_PRESETS.map((preset) => {
+              const isSelected = draftFilters.periodMode === preset.mode;
+              return (
+                <button
+                  key={preset.mode}
+                  type="button"
+                  onClick={() => handleSelectPeriodPreset(preset.mode)}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-indigo-600/20 border-indigo-500/60 text-indigo-300 shadow-sm"
+                      : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -440,8 +673,10 @@ export default function TransactionsPage() {
             <div className="space-y-1">
               <label className="font-medium text-slate-400 block">Unit Sekolah</label>
               <select
-                value={filterUnitId}
-                onChange={(e) => setFilterUnitId(e.target.value)}
+                value={draftFilters.unitId}
+                onChange={(e) =>
+                  setDraftFilters((prev) => ({ ...prev, unitId: e.target.value }))
+                }
                 className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
               >
                 <option value="all">Semua Unit</option>
@@ -458,11 +693,14 @@ export default function TransactionsPage() {
           <div className="space-y-1">
             <label className="font-medium text-slate-400 block">Tipe Jurnal</label>
             <select
-              value={filterType}
-              onChange={(e) => {
-                setFilterType(e.target.value);
-                setFilterCategoryId("all"); // Reset category if type changes to avoid mismatch
-              }}
+              value={draftFilters.type}
+              onChange={(e) =>
+                setDraftFilters((prev) => ({
+                  ...prev,
+                  type: e.target.value,
+                  categoryId: "all", // Reset category if type changes to avoid mismatch
+                }))
+              }
               className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="all">Semua Transaksi</option>
@@ -475,13 +713,17 @@ export default function TransactionsPage() {
           <div className="space-y-1">
             <label className="font-medium text-slate-400 block">Kategori / Sumber Dana</label>
             <select
-              value={filterCategoryId}
-              onChange={(e) => setFilterCategoryId(e.target.value)}
+              value={draftFilters.categoryId}
+              onChange={(e) =>
+                setDraftFilters((prev) => ({ ...prev, categoryId: e.target.value }))
+              }
               className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="all">Semua Kategori</option>
               {categories
-                .filter((cat) => (filterType === "all" ? true : cat.type === filterType))
+                .filter((cat) =>
+                  draftFilters.type === "all" ? true : cat.type === draftFilters.type
+                )
                 .map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name} ({cat.type === "INCOME" ? "Masuk" : "Keluar"})
@@ -494,13 +736,15 @@ export default function TransactionsPage() {
           <div className="space-y-1">
             <label className="font-medium text-slate-400 block">Metode Pembayaran</label>
             <select
-              value={filterMethod}
-              onChange={(e) => setFilterMethod(e.target.value)}
+              value={draftFilters.method}
+              onChange={(e) =>
+                setDraftFilters((prev) => ({ ...prev, method: e.target.value }))
+              }
               className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="all">Semua Metode</option>
               <option value="online">Online (QRIS / Gateway)</option>
-              <option value="cash">Cash (Tunai / Manual)</option>
+              <option value="cash">Cash (Tunai / Transfer)</option>
             </select>
           </div>
 
@@ -511,8 +755,15 @@ export default function TransactionsPage() {
             </label>
             <input
               type="date"
-              value={filterStartDate}
-              onChange={(e) => setFilterStartDate(e.target.value)}
+              value={draftFilters.startDate}
+              onChange={(e) =>
+                setDraftFilters((prev) => ({
+                  ...prev,
+                  periodMode: "custom",
+                  anchorDate: e.target.value || prev.anchorDate,
+                  startDate: e.target.value,
+                }))
+              }
               className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
             />
           </div>
@@ -524,44 +775,138 @@ export default function TransactionsPage() {
             </label>
             <input
               type="date"
-              value={filterEndDate}
-              onChange={(e) => setFilterEndDate(e.target.value)}
+              value={draftFilters.endDate}
+              onChange={(e) =>
+                setDraftFilters((prev) => ({
+                  ...prev,
+                  periodMode: "custom",
+                  endDate: e.target.value,
+                }))
+              }
               className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
 
-        {/* Reset filters button */}
-        {(filterUnitId !== "all" || filterType !== "all" || filterCategoryId !== "all" || filterStartDate || filterEndDate || filterMethod !== "all") && (
-          <button
-            onClick={() => {
-              setFilterUnitId("all");
-              setFilterType("all");
-              setFilterCategoryId("all");
-              setFilterStartDate("");
-              setFilterEndDate("");
-              setFilterMethod("all");
-            }}
-            className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Reset Semua Filter
-          </button>
-        )}
-      </div>
+        {/* Apply & Reset actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/60">
+          <span className="text-[11px] text-slate-500">
+            {hasPendingFilterChanges ? (
+              <span className="text-amber-400 font-medium">
+                Perubahan filter belum diterapkan — klik Terapkan Filter untuk memuat jurnal kas.
+              </span>
+            ) : (
+              "Pilih periode atau filter lain lalu klik Terapkan Filter untuk memuat data."
+            )}
+          </span>
+          <div className="flex items-center gap-2">
+            {hasNonDefaultFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                disabled={loading}
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                hasPendingFilterChanges
+                  ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-400/40"
+                  : "bg-indigo-600/80 hover:bg-indigo-600 text-white"
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              Terapkan Filter
+            </button>
+          </div>
+        </div>
+      </form>
 
-
-       {/* Transactions History Table */}
+      {/* Transactions History Table with Date-Based Pagination */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
+        {/* Top Date Pagination Bar */}
+        <div className="px-5 py-3.5 border-b border-slate-800/80 bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+              {activePeriodHeading.badge}
+            </span>
+            <div>
+              <p className="text-xs font-bold text-white leading-tight">
+                {activePeriodHeading.title}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {activePeriodHeading.subtitle} ·{" "}
+                <span className="text-slate-300 font-semibold">
+                  {filteredTransactions.length} transaksi
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePaginatePeriod(-1)}
+              disabled={loading || !canPaginatePeriod}
+              title={
+                canPaginatePeriod
+                  ? paginationLabels.prev
+                  : "Isi tanggal mulai dan selesai untuk navigasi periode"
+              }
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 hover:border-slate-700 text-slate-200 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              {paginationLabels.prev}
+            </button>
+
+            {!isOnCurrentPeriod && (
+              <button
+                type="button"
+                onClick={handleJumpToCurrentPeriod}
+                disabled={loading}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {paginationLabels.jumpToday}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handlePaginatePeriod(1)}
+              disabled={loading || !canPaginatePeriod}
+              title={
+                canPaginatePeriod
+                  ? paginationLabels.next
+                  : "Isi tanggal mulai dan selesai untuk navigasi periode"
+              }
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 hover:border-slate-700 text-slate-200 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {paginationLabels.next}
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           {loading ? (
             <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
-              Memuat data jurnal kas...
+              Memuat data jurnal kas ({activePeriodHeading.title})...
             </div>
           ) : filteredTransactions.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500">
-              {transactions.length === 0 
-                ? "Tidak ada data transaksi kas yang terdaftar." 
-                : "Tidak ada data transaksi yang cocok dengan filter Anda."}
+            <div className="p-12 text-center text-xs text-slate-500 space-y-1">
+              <p>
+                {transactions.length === 0
+                  ? `Tidak ada transaksi kas pada periode ${activePeriodHeading.title}.`
+                  : "Tidak ada data transaksi yang cocok dengan filter metode pembayaran Anda."}
+              </p>
+              <p className="text-[11px] text-slate-600">
+                Gunakan tombol {paginationLabels.prev} / {paginationLabels.next} atau ubah filter tanggal untuk melihat periode lain.
+              </p>
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
@@ -601,13 +946,17 @@ export default function TransactionsPage() {
                     </td>
                     <td className="px-6 py-4 font-medium">
                       <span className={`text-[10px] px-2 py-0.5 rounded border font-bold ${
-                        tr.paymentMethod === "MIDTRANS"
+                        tr.paymentMethod === "MIDTRANS" || tr.paymentMethod === "DOKU"
                           ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20 animate-fadeIn"
                           : tr.paymentMethod === "TRANSFER"
                           ? "bg-sky-500/10 text-sky-400 border-sky-500/20"
                           : "bg-slate-800/40 text-slate-400 border-slate-700/60"
                       }`}>
-                        {tr.paymentMethod === "MIDTRANS" ? "ONLINE" : tr.paymentMethod}
+                        {tr.paymentMethod === "MIDTRANS"
+                          ? "ONLINE"
+                          : tr.paymentMethod === "DOKU"
+                          ? "ONLINE (DOKU)"
+                          : tr.paymentMethod}
                       </span>
                     </td>
 
@@ -664,6 +1013,53 @@ export default function TransactionsPage() {
             </table>
           )}
         </div>
+
+        {/* Bottom Date Pagination Bar */}
+        {!loading && (
+          <div className="px-5 py-3 border-t border-slate-800/80 bg-slate-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px]">
+            <span className="text-slate-400">
+              Periode aktif:{" "}
+              <span className="text-slate-200 font-semibold">{activePeriodHeading.title}</span>{" "}
+              ({activePeriodHeading.subtitle}) ·{" "}
+              <span className="text-slate-200 font-semibold">{filteredTransactions.length}</span>{" "}
+              transaksi
+            </span>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handlePaginatePeriod(-1)}
+                disabled={loading || !canPaginatePeriod}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Sebelumnya
+              </button>
+
+              {!isOnCurrentPeriod && (
+                <button
+                  type="button"
+                  onClick={handleJumpToCurrentPeriod}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 font-semibold transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  {paginationLabels.jumpToday}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handlePaginatePeriod(1)}
+                disabled={loading || !canPaginatePeriod}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Berikutnya
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal CRUD Dialog */}
@@ -737,13 +1133,16 @@ export default function TransactionsPage() {
                 <label className="font-semibold text-slate-300">Metode Pembayaran</label>
                 <select
                   value={formMethod}
-                  onChange={(e) => setFormMethod(e.target.value as "CASH" | "TRANSFER" | "MIDTRANS")}
+                  onChange={(e) => setFormMethod(e.target.value as PaymentMethod)}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 >
                   <option value="CASH">Tunai (CASH)</option>
                   <option value="TRANSFER">Transfer Bank (TRANSFER)</option>
                   {modalMode === "edit" && formMethod === "MIDTRANS" && (
                     <option value="MIDTRANS">Online Gateway (MIDTRANS)</option>
+                  )}
+                  {modalMode === "edit" && formMethod === "DOKU" && (
+                    <option value="DOKU">Online Gateway (DOKU)</option>
                   )}
                 </select>
               </div>
