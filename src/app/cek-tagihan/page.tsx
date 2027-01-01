@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
@@ -27,7 +25,14 @@ import {
   Download
 } from "lucide-react";
 import { printBatchReceipt } from "@/lib/receiptPrinter";
-import { IS_PAYMENT_GATEWAY_MAINTENANCE } from "@/lib/paymentConfig";
+import {
+  IS_PAYMENT_GATEWAY_MAINTENANCE,
+  MANUAL_TRANSFER_CONFIG,
+  PAYMENT_GATEWAY_PROVIDER,
+  buildAdminWhatsAppUrl,
+} from "@/lib/paymentConfig";
+import { drawQrCodeToCanvas } from "@/lib/qrCodeGenerator";
+import LocalQrCode from "@/components/LocalQrCode";
 
 interface StudentInfo {
   id: number;
@@ -569,122 +574,94 @@ export default function CekTagihanPage() {
       `\n*Total Nominal:* *${totalStr}*\n\n` +
       `Berikut saya lampirkan bukti transfer. Terima kasih.`;
 
-    return `https://wa.me/6289678331076?text=${encodeURIComponent(message)}`;
+    return buildAdminWhatsAppUrl(message);
   };
 
   const handleWhatsAppRedirect = () => {
     window.open(getWhatsAppLink(), "_blank", "noopener,noreferrer");
   };
 
-  const fallbackDirectDownload = async (url: string) => {
-    try {
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = `QRIS_${student?.studentNumber || studentNumber}_${Date.now()}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
-    } catch {
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
-  };
-
   const downloadQris = async (qrisDataString: string, totalPayment?: number) => {
     try {
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=20&format=png&data=${encodeURIComponent(qrisDataString)}`;
-      
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("Gagal memuat gambar QRIS"));
-        img.src = qrUrl;
-      });
-
       const canvas = document.createElement("canvas");
       canvas.width = 600;
       canvas.height = 760;
       const ctx = canvas.getContext("2d");
 
-      if (ctx) {
-        // Background
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Header Background Banner
-        ctx.fillStyle = "#1e1b4b"; // Dark Indigo
-        ctx.fillRect(0, 0, canvas.width, 100);
-
-        // Header Title
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 24px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("QRIS - PEMBAYARAN SIKUAT", canvas.width / 2, 45);
-
-        ctx.fillStyle = "#fbbf24"; // Amber
-        ctx.font = "bold 14px sans-serif";
-        ctx.fillText("Yayasan Al Uswah Terpadu", canvas.width / 2, 75);
-
-        // Student Info
-        ctx.fillStyle = "#334155";
-        ctx.font = "14px sans-serif";
-        const studentInfo = student ? `${student.name} (${student.studentNumber})` : `NIS: ${studentNumber}`;
-        ctx.fillText(studentInfo, canvas.width / 2, 130);
-
-        // Draw QR Code (with ample quiet zone padding)
-        const qrSize = 420;
-        const qrX = (canvas.width - qrSize) / 2;
-        const qrY = 150;
-        ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
-
-        // Footer Card: Total Amount
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(40, 590, canvas.width - 80, 80);
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(40, 590, canvas.width - 80, 80);
-
-        ctx.fillStyle = "#64748b";
-        ctx.font = "12px sans-serif";
-        ctx.fillText("TOTAL PEMBAYARAN", canvas.width / 2, 615);
-
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "bold 24px monospace";
-        const totalText = totalPayment ? formatRupiah(totalPayment) : (selectedInvoice ? formatRupiah(selectedInvoice.amount) : "Sesuai Tagihan");
-        ctx.fillText(totalText, canvas.width / 2, 650);
-
-        // Scan Instructions
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "11px sans-serif";
-        ctx.fillText("Scan menggunakan BCA, Mandiri, BRI, BSI, GoPay, OVO, Dana, ShopeePay", canvas.width / 2, 705);
-        ctx.fillText("atau aplikasi Mobile Banking / e-Wallet lainnya", canvas.width / 2, 725);
-
-        canvas.toBlob((blob) => {
-          if (!blob) {
-            fallbackDirectDownload(qrUrl);
-            return;
-          }
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = blobUrl;
-          link.download = `QRIS_${student?.studentNumber || studentNumber}_${Date.now()}.png`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          URL.revokeObjectURL(blobUrl);
-        }, "image/png");
-      } else {
-        fallbackDirectDownload(qrUrl);
+      if (!ctx) {
+        alert("Browser tidak mendukung pembuatan gambar QRIS lokal.");
+        return;
       }
+
+      // Background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header Background Banner
+      ctx.fillStyle = "#1e1b4b"; // Dark Indigo
+      ctx.fillRect(0, 0, canvas.width, 100);
+
+      // Header Title
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("QRIS - PEMBAYARAN SIKUAT", canvas.width / 2, 45);
+
+      ctx.fillStyle = "#fbbf24"; // Amber
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText(MANUAL_TRANSFER_CONFIG.accountHolder, canvas.width / 2, 75);
+
+      // Student Info
+      ctx.fillStyle = "#334155";
+      ctx.font = "14px sans-serif";
+      const studentInfo = student ? `${student.name} (${student.studentNumber})` : `NIS: ${studentNumber}`;
+      ctx.fillText(studentInfo, canvas.width / 2, 130);
+
+      // Draw QR Code locally (no external third-party QR server)
+      const qrSize = 420;
+      const qrX = (canvas.width - qrSize) / 2;
+      const qrY = 150;
+      drawQrCodeToCanvas(ctx, qrisDataString, qrX, qrY, qrSize, 4);
+
+      // Footer Card: Total Amount
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(40, 590, canvas.width - 80, 80);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(40, 590, canvas.width - 80, 80);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("TOTAL PEMBAYARAN", canvas.width / 2, 615);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 24px monospace";
+      const totalText = totalPayment ? formatRupiah(totalPayment) : (selectedInvoice ? formatRupiah(selectedInvoice.amount) : "Sesuai Tagihan");
+      ctx.fillText(totalText, canvas.width / 2, 650);
+
+      // Scan Instructions
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px sans-serif";
+      ctx.fillText("Scan menggunakan BCA, Mandiri, BRI, BSI, GoPay, OVO, Dana, ShopeePay", canvas.width / 2, 705);
+      ctx.fillText("atau aplikasi Mobile Banking / e-Wallet lainnya", canvas.width / 2, 725);
+
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          alert("Gagal mengekspor gambar QRIS.");
+          return;
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = `QRIS_${student?.studentNumber || studentNumber}_${Date.now()}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+      }, "image/png");
     } catch (err) {
       console.error("Gagal generate QRIS canvas", err);
-      const fallbackUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=20&format=png&data=${encodeURIComponent(qrisDataString)}`;
-      fallbackDirectDownload(fallbackUrl);
+      alert("Gagal mengunduh gambar QRIS lokal.");
     }
   };
 
@@ -1449,7 +1426,7 @@ export default function CekTagihanPage() {
                           {pakasirLoading ? (
                             <div className="flex flex-col items-center justify-center py-4 space-y-2">
                               <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
-                              <span className="text-[11px] text-slate-500 font-medium">Membuat Transaksi Pakasir...</span>
+                              <span className="text-[11px] text-slate-500 font-medium">Membuat Transaksi {PAYMENT_GATEWAY_PROVIDER}...</span>
                             </div>
                           ) : secondsLeft === 0 ? (
                             <div className="text-center text-xs text-red-500 py-3">Transaksi ini telah kedaluwarsa. Silakan kembali untuk memilih metode lagi.</div>
@@ -1457,9 +1434,9 @@ export default function CekTagihanPage() {
                             pakasirData ? (
                               <div className="flex flex-col items-center text-center space-y-1.5 py-1 animate-fadeIn">
                                 <div className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-inner">
-                                  <img
-                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&format=png&data=${encodeURIComponent(pakasirData.payment.payment_number)}`}
-                                    alt="QRIS Pakasir"
+                                  <LocalQrCode
+                                    value={pakasirData.payment.payment_number}
+                                    alt={`QRIS ${PAYMENT_GATEWAY_PROVIDER}`}
                                     className="w-32 h-32"
                                   />
                                 </div>
@@ -1522,16 +1499,16 @@ export default function CekTagihanPage() {
                               <div className="bg-white p-2 rounded-lg border border-slate-200 space-y-1.5">
                                 <div className="flex justify-between items-center pb-1.5 border-b border-slate-100">
                                   <span className="text-slate-400 text-[10px]">Bank</span>
-                                  <span className="font-bold text-slate-800 text-[10px]">BSI (Bank Syariah Indonesia)</span>
+                                  <span className="font-bold text-slate-800 text-[10px]">{MANUAL_TRANSFER_CONFIG.bankName}</span>
                                 </div>
                                 <div className="flex justify-between items-center pb-1.5 border-b border-slate-100">
                                   <span className="text-slate-400 text-[10px]">Nomor Rekening</span>
                                   <div className="flex items-center gap-1">
                                     <span className="font-mono font-bold text-slate-800 tracking-wide text-xs">
-                                      7356970432
+                                      {MANUAL_TRANSFER_CONFIG.accountNumber}
                                     </span>
                                     <button
-                                      onClick={() => copyToClipboard("7356970432")}
+                                      onClick={() => copyToClipboard(MANUAL_TRANSFER_CONFIG.accountNumber)}
                                       className="text-indigo-650 hover:text-indigo-805 p-0.5 flex items-center gap-0.5 cursor-pointer text-[9px]"
                                     >
                                       {copied ? (
@@ -1547,11 +1524,11 @@ export default function CekTagihanPage() {
                                 </div>
                                 <div className="flex justify-between items-center text-[10px]">
                                   <span className="text-slate-400">Atas Nama</span>
-                                  <span className="font-bold text-slate-800">Yayasan Al-Uswah</span>
+                                  <span className="font-bold text-slate-800">{MANUAL_TRANSFER_CONFIG.accountHolder}</span>
                                 </div>
                               </div>
                               <p className="text-[9px] text-slate-500 leading-normal">
-                                Silakan transfer sesuai nominal ke rekening BSI di atas. Setelah transfer, klik tombol di bawah untuk mengirimkan bukti transfer via WhatsApp ke nomor +62 896-7833-1076.
+                                Silakan transfer sesuai nominal ke rekening {MANUAL_TRANSFER_CONFIG.bankShortName} di atas. Setelah transfer, klik tombol di bawah untuk mengirimkan bukti transfer via WhatsApp ke nomor {MANUAL_TRANSFER_CONFIG.adminWhatsAppDisplay}.
                               </p>
                             </div>
                           )}
