@@ -17,6 +17,7 @@ import {
   KeyRound
 } from "lucide-react";
 import RouteGuard from "@/components/RouteGuard";
+import ResetPasswordModal from "@/components/ResetPasswordModal";
 
 interface UserItem {
   id: number;
@@ -62,6 +63,7 @@ export default function UsersPage() {
   const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [resetTargetUser, setResetTargetUser] = useState<UserItem | null>(null);
 
   // Form Fields
   const [formName, setFormName] = useState("");
@@ -395,10 +397,19 @@ export default function UsersPage() {
                           <button
                             onClick={() => openEditModal(item)}
                             className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                            title="Edit Akun / Reset Password"
+                            title="Edit Profil Akun"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
+                          {item.id !== currentUser?.id && (
+                            <button
+                              onClick={() => setResetTargetUser(item)}
+                              className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/30 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              title="Reset Password (Wajib Ganti Saat Login)"
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           {item.id !== currentUser?.id && (
                             <button
                               onClick={() => handleDelete(item.id)}
@@ -567,6 +578,15 @@ export default function UsersPage() {
             </div>
           </div>
         )}
+
+        <ResetPasswordModal
+          user={resetTargetUser}
+          onClose={() => setResetTargetUser(null)}
+          onSuccess={() => {
+            setSuccessMsg("Kata sandi pengguna berhasil direset (wajib ganti saat login berikutnya).");
+            fetchUsers();
+          }}
+        />
       </div>
     </RouteGuard>
   );
