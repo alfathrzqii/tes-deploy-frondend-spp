@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { createRefreshCoordinator } from "./api";
+import { appendRequestIdToServerError, createRefreshCoordinator } from "./api";
 
 describe("createRefreshCoordinator", () => {
   it("deduplicates concurrent refresh calls into a single inflight request", async () => {
@@ -40,5 +40,23 @@ describe("createRefreshCoordinator", () => {
     await expect(runRefresh()).rejects.toThrow("refresh expired");
     await expect(runRefresh()).resolves.toBeUndefined();
     expect(refreshFn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("appendRequestIdToServerError", () => {
+  it("appends short requestId reference once and leaves messages unchanged when absent", () => {
+    expect(
+      appendRequestIdToServerError("Server error", "8f3a1c2d-9999-4444-aaaa-1234567890ab")
+    ).toBe("Server error (Ref: 8f3a1c2d-999)");
+
+    // Idempotent if already appended
+    expect(
+      appendRequestIdToServerError(
+        "Server error (Ref: 8f3a1c2d-999)",
+        "8f3a1c2d-9999-4444-aaaa-1234567890ab"
+      )
+    ).toBe("Server error (Ref: 8f3a1c2d-999)");
+
+    expect(appendRequestIdToServerError("Server error", undefined)).toBe("Server error");
   });
 });
