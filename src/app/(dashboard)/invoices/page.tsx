@@ -69,14 +69,24 @@ export default function InvoicesPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Filter States
+  const defaultYear = String(new Date().getFullYear());
+
+  // Draft Filter States (only applied when user clicks "Terapkan Filter")
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
   const [schoolUnitId, setSchoolUnitId] = useState("");
   const [month, setMonth] = useState("");
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [year, setYear] = useState(defaultYear);
   const [invoiceType, setInvoiceType] = useState("");
+
+  const [appliedFilters, setAppliedFilters] = useState({
+    search: "",
+    status: "",
+    schoolUnitId: "",
+    month: "",
+    year: defaultYear,
+    invoiceType: "",
+  });
 
   // Pagination States
   const [page, setPage] = useState(1);
@@ -84,34 +94,47 @@ export default function InvoicesPage() {
   const [totalItems, setTotalItems] = useState(0);
   const limit = 20;
 
-  // Debounce search input (300ms) and reset page cleanly without double-fetching
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(search.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const hasPendingFilterChanges =
+    search.trim() !== appliedFilters.search ||
+    status !== appliedFilters.status ||
+    schoolUnitId !== appliedFilters.schoolUnitId ||
+    month !== appliedFilters.month ||
+    year !== appliedFilters.year ||
+    invoiceType !== appliedFilters.invoiceType;
 
-  const fetchInvoices = async () => {
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    Boolean(status) ||
+    Boolean(invoiceType) ||
+    Boolean(schoolUnitId) ||
+    Boolean(month) ||
+    year !== defaultYear ||
+    Boolean(appliedFilters.search) ||
+    Boolean(appliedFilters.status) ||
+    Boolean(appliedFilters.invoiceType) ||
+    Boolean(appliedFilters.schoolUnitId) ||
+    Boolean(appliedFilters.month) ||
+    appliedFilters.year !== defaultYear;
+
+  const fetchInvoices = async (filtersToUse = appliedFilters, pageToUse = page) => {
     setLoading(true);
     setError(null);
     try {
       const params: any = {
-        page,
+        page: pageToUse,
         limit,
-        year: year ? parseInt(year) : undefined,
+        year: filtersToUse.year ? parseInt(filtersToUse.year) : undefined,
       };
 
-      if (debouncedSearch) params.search = debouncedSearch;
-      if (status) params.status = status;
-      if (invoiceType) params.invoiceType = invoiceType;
-      if (month) params.month = parseInt(month);
+      if (filtersToUse.search) params.search = filtersToUse.search;
+      if (filtersToUse.status) params.status = filtersToUse.status;
+      if (filtersToUse.invoiceType) params.invoiceType = filtersToUse.invoiceType;
+      if (filtersToUse.month) params.month = parseInt(filtersToUse.month);
 
       if (isUnitAdmin) {
         params.schoolUnitId = user.schoolUnitId;
-      } else if (schoolUnitId) {
-        params.schoolUnitId = parseInt(schoolUnitId);
+      } else if (filtersToUse.schoolUnitId) {
+        params.schoolUnitId = parseInt(filtersToUse.schoolUnitId);
       }
 
       const response = await api.get("/invoices", { params });
@@ -123,6 +146,51 @@ export default function InvoicesPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleApplyFilters = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const nextFilters = {
+      search: search.trim(),
+      status,
+      schoolUnitId,
+      month,
+      year,
+      invoiceType,
+    };
+    const isSame =
+      nextFilters.search === appliedFilters.search &&
+      nextFilters.status === appliedFilters.status &&
+      nextFilters.schoolUnitId === appliedFilters.schoolUnitId &&
+      nextFilters.month === appliedFilters.month &&
+      nextFilters.year === appliedFilters.year &&
+      nextFilters.invoiceType === appliedFilters.invoiceType;
+
+    if (isSame && page === 1) {
+      fetchInvoices(nextFilters, 1);
+    } else {
+      setPage(1);
+      setAppliedFilters(nextFilters);
+    }
+  };
+
+  const handleResetFilters = () => {
+    const resetState = {
+      search: "",
+      status: "",
+      schoolUnitId: "",
+      month: "",
+      year: defaultYear,
+      invoiceType: "",
+    };
+    setSearch("");
+    setStatus("");
+    setInvoiceType("");
+    setSchoolUnitId("");
+    setMonth("");
+    setYear(defaultYear);
+    setPage(1);
+    setAppliedFilters(resetState);
   };
 
   const [syncLoading, setSyncLoading] = useState(false);
@@ -146,8 +214,8 @@ export default function InvoicesPage() {
   };
 
   useEffect(() => {
-    fetchInvoices();
-  }, [page, debouncedSearch, status, invoiceType, schoolUnitId, month, year]);
+    fetchInvoices(appliedFilters, page);
+  }, [page, appliedFilters]);
 
   const handleUpdateStatus = async (id: number, targetStatus: "PAID" | "PENDING", paymentMethod: "CASH" | "TRANSFER" = "CASH") => {
     if (targetStatus === "PENDING") {
@@ -328,7 +396,7 @@ export default function InvoicesPage() {
             </button>
           )}
           <button
-            onClick={fetchInvoices}
+            onClick={() => fetchInvoices()}
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors font-semibold cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -353,10 +421,20 @@ export default function InvoicesPage() {
       )}
 
       {/* Filter Card */}
-      <div className="bg-slate-900/40 border border-slate-800/80 p-5 rounded-2xl space-y-4 backdrop-blur-md">
-        <div className="flex items-center gap-2 text-slate-400 font-semibold border-b border-slate-800 pb-2.5">
-          <Filter className="w-4 h-4 text-indigo-400" />
-          <span className="text-white">Filter Invoice</span>
+      <form
+        onSubmit={handleApplyFilters}
+        className="bg-slate-900/40 border border-slate-800/80 p-5 rounded-2xl space-y-4 backdrop-blur-md"
+      >
+        <div className="flex items-center justify-between gap-2 text-slate-400 font-semibold border-b border-slate-800 pb-2.5">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-indigo-400" />
+            <span className="text-white">Filter Invoice</span>
+          </div>
+          {hasPendingFilterChanges && (
+            <span className="text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+              Perubahan belum diterapkan
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -380,10 +458,7 @@ export default function InvoicesPage() {
             <label className="font-semibold text-slate-400 block">Jenis Tagihan</label>
             <select
               value={invoiceType}
-              onChange={(e) => {
-                setInvoiceType(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setInvoiceType(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="">Semua Jenis</option>
@@ -403,10 +478,7 @@ export default function InvoicesPage() {
               <label className="font-semibold text-slate-400 block">Unit Sekolah</label>
               <select
                 value={schoolUnitId}
-                onChange={(e) => {
-                  setSchoolUnitId(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setSchoolUnitId(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
               >
                 <option value="">Semua Unit</option>
@@ -424,10 +496,7 @@ export default function InvoicesPage() {
             <label className="font-semibold text-slate-400 block">Bulan</label>
             <select
               value={month}
-              onChange={(e) => {
-                setMonth(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setMonth(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="">Semua Bulan</option>
@@ -447,10 +516,7 @@ export default function InvoicesPage() {
               min="2000"
               max="9999"
               value={year}
-              onChange={(e) => {
-                setYear(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setYear(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
             />
           </div>
@@ -460,10 +526,7 @@ export default function InvoicesPage() {
             <label className="font-semibold text-slate-400 block">Status Bayar</label>
             <select
               value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setStatus(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
               <option value="">Semua Status</option>
@@ -473,23 +536,36 @@ export default function InvoicesPage() {
           </div>
         </div>
 
-        {/* Clear filter indicator */}
-        {(search || status || invoiceType || schoolUnitId || month || year !== String(new Date().getFullYear())) && (
-          <button
-            onClick={() => {
-              setSearch("");
-              setStatus("");
-              setInvoiceType("");
-              setSchoolUnitId("");
-              setMonth("");
-              setYear(String(new Date().getFullYear()));
-            }}
-            className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Reset Filter
-          </button>
-        )}
-      </div>
+        {/* Apply & Reset actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+          <span className="text-[11px] text-slate-500">
+            Pilih kombinasi filter yang diinginkan lalu klik Terapkan Filter.
+          </span>
+          <div className="flex items-center gap-2">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                Reset Filter
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                hasPendingFilterChanges
+                  ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-400/40"
+                  : "bg-indigo-600/80 hover:bg-indigo-600 text-white"
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              Terapkan Filter
+            </button>
+          </div>
+        </div>
+      </form>
 
       {/* Invoice List Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">

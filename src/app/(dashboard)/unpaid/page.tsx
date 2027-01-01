@@ -69,37 +69,82 @@ export default function UnpaidPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter States
+  const defaultYear = new Date().getFullYear();
+  const defaultMonth = new Date().getMonth() + 1;
+  const initialUnitFromUrl = searchParams.get("schoolUnitId") || "all";
+  const initialClassFromUrl = searchParams.get("className") || "";
+
+  // Draft Filter States (only applied when user clicks "Terapkan Filter")
   const [filterInvoiceType, setFilterInvoiceType] = useState<string>("SPP");
-  const [filterYear, setFilterYear] = useState<number>(new Date().getFullYear());
-  const [filterMonth, setFilterMonth] = useState<number>(new Date().getMonth() + 1);
-  const [filterUnitId, setFilterUnitId] = useState<string>(searchParams.get("schoolUnitId") || "all");
-  const [filterClass, setFilterClass] = useState<string>(searchParams.get("className") || "");
+  const [filterYear, setFilterYear] = useState<number>(defaultYear);
+  const [filterMonth, setFilterMonth] = useState<number>(defaultMonth);
+  const [filterUnitId, setFilterUnitId] = useState<string>(initialUnitFromUrl);
+  const [filterClass, setFilterClass] = useState<string>(initialClassFromUrl);
+
+  const [appliedFilters, setAppliedFilters] = useState({
+    invoiceType: "SPP",
+    year: defaultYear,
+    month: defaultMonth,
+    unitId: initialUnitFromUrl,
+    className: initialClassFromUrl,
+  });
 
   const isUnitAdmin = user?.role === "UNIT_ADMIN";
   const isWaliKelas = user?.role === "WALI_KELAS";
 
-  const isMonthlyType = filterInvoiceType === "SPP" || filterInvoiceType === "FULLDAY";
+  const isDraftMonthlyType = filterInvoiceType === "SPP" || filterInvoiceType === "FULLDAY";
+  const isAppliedMonthlyType =
+    appliedFilters.invoiceType === "SPP" || appliedFilters.invoiceType === "FULLDAY";
 
-  // Sync state if searchParams change
+  const hasPendingFilterChanges =
+    filterInvoiceType !== appliedFilters.invoiceType ||
+    filterYear !== appliedFilters.year ||
+    (isDraftMonthlyType && filterMonth !== appliedFilters.month) ||
+    filterUnitId !== appliedFilters.unitId ||
+    filterClass !== appliedFilters.className;
+
+  const hasNonDefaultFilters =
+    filterInvoiceType !== "SPP" ||
+    filterYear !== defaultYear ||
+    filterMonth !== defaultMonth ||
+    filterUnitId !== "all" ||
+    Boolean(filterClass) ||
+    appliedFilters.invoiceType !== "SPP" ||
+    appliedFilters.year !== defaultYear ||
+    appliedFilters.month !== defaultMonth ||
+    appliedFilters.unitId !== "all" ||
+    Boolean(appliedFilters.className);
+
+  // Sync both draft & applied filters when deep-linked via URL searchParams (e.g. from /class-recap)
   useEffect(() => {
     const qUnitId = searchParams.get("schoolUnitId");
     const qClassName = searchParams.get("className");
-    if (qUnitId) setFilterUnitId(qUnitId);
-    if (qClassName) setFilterClass(qClassName);
+    if (qUnitId || qClassName) {
+      const nextUnit = qUnitId || "all";
+      const nextClass = qClassName || "";
+      setFilterUnitId(nextUnit);
+      setFilterClass(nextClass);
+      setAppliedFilters((prev) => ({
+        ...prev,
+        unitId: nextUnit,
+        className: nextClass,
+      }));
+    }
   }, [searchParams]);
 
-  const fetchUnpaidInvoices = async () => {
+  const fetchUnpaidInvoices = async (filtersToUse = appliedFilters) => {
     setLoading(true);
     setError(null);
     try {
+      const isMonthly =
+        filtersToUse.invoiceType === "SPP" || filtersToUse.invoiceType === "FULLDAY";
       const params: any = {
-        invoiceType: filterInvoiceType,
-        year: filterYear,
+        invoiceType: filtersToUse.invoiceType,
+        year: filtersToUse.year,
       };
 
-      if (isMonthlyType) {
-        params.upToMonth = filterMonth;
+      if (isMonthly) {
+        params.upToMonth = filtersToUse.month;
       }
 
       // Role boundary constraints passed as query params
@@ -108,10 +153,10 @@ export default function UnpaidPage() {
         params.className = user?.className;
       } else if (isUnitAdmin) {
         params.schoolUnitId = user?.schoolUnitId;
-        if (filterClass.trim()) params.className = filterClass.trim();
+        if (filtersToUse.className.trim()) params.className = filtersToUse.className.trim();
       } else {
-        if (filterUnitId !== "all") params.schoolUnitId = Number(filterUnitId);
-        if (filterClass.trim()) params.className = filterClass.trim();
+        if (filtersToUse.unitId !== "all") params.schoolUnitId = Number(filtersToUse.unitId);
+        if (filtersToUse.className.trim()) params.className = filtersToUse.className.trim();
       }
 
       const response = await api.get("/invoices/unpaid", { params });
@@ -130,8 +175,47 @@ export default function UnpaidPage() {
   };
 
   useEffect(() => {
-    fetchUnpaidInvoices();
-  }, [filterInvoiceType, filterYear, filterMonth, filterUnitId, filterClass]);
+    fetchUnpaidInvoices(appliedFilters);
+  }, [appliedFilters]);
+
+  const handleApplyFilters = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const nextFilters = {
+      invoiceType: filterInvoiceType,
+      year: filterYear,
+      month: filterMonth,
+      unitId: filterUnitId,
+      className: filterClass,
+    };
+    const isSame =
+      nextFilters.invoiceType === appliedFilters.invoiceType &&
+      nextFilters.year === appliedFilters.year &&
+      nextFilters.month === appliedFilters.month &&
+      nextFilters.unitId === appliedFilters.unitId &&
+      nextFilters.className === appliedFilters.className;
+
+    if (isSame) {
+      fetchUnpaidInvoices(nextFilters);
+    } else {
+      setAppliedFilters(nextFilters);
+    }
+  };
+
+  const handleResetFilters = () => {
+    const resetState = {
+      invoiceType: "SPP",
+      year: defaultYear,
+      month: defaultMonth,
+      unitId: "all",
+      className: "",
+    };
+    setFilterInvoiceType("SPP");
+    setFilterYear(defaultYear);
+    setFilterMonth(defaultMonth);
+    setFilterUnitId("all");
+    setFilterClass("");
+    setAppliedFilters(resetState);
+  };
 
   const getInvoiceTypeLabel = (val: string) => {
     return INVOICE_TYPES.find((t) => t.value === val)?.label || val;
@@ -154,12 +238,12 @@ export default function UnpaidPage() {
       return;
     }
 
-    const typeLabel = getInvoiceTypeLabel(student.invoiceType || filterInvoiceType);
+    const typeLabel = getInvoiceTypeLabel(student.invoiceType || appliedFilters.invoiceType);
     let messageText = "";
 
-    if (isMonthlyType) {
+    if (isAppliedMonthlyType) {
       const monthsText = student.unpaidMonths
-        .map((item) => `${getMonthName(item.month)} ${filterYear}`)
+        .map((item) => `${getMonthName(item.month)} ${appliedFilters.year}`)
         .join(", ");
 
       messageText = `Halo Bapak/Ibu ${student.parentName},
@@ -183,7 +267,7 @@ _Sistem Keuangan Sekolah_`;
 
       messageText = `Halo Bapak/Ibu ${student.parentName},
 
-Mengingatkan kembali perihal tagihan *${typeLabel}* putra/putri Anda yang bernama *${student.name}* (Kelas ${student.className} - Unit ${student.schoolUnitName}) Tahun ${filterYear}.
+Mengingatkan kembali perihal tagihan *${typeLabel}* putra/putri Anda yang bernama *${student.name}* (Kelas ${student.className} - Unit ${student.schoolUnitName}) Tahun ${appliedFilters.year}.
 
 Rincian status pembayaran:
 ${rincianText}
@@ -204,9 +288,9 @@ _Sistem Keuangan Sekolah_`;
     let headers: string[] = [];
     let rows: any[][] = [];
 
-    const typeLabel = getInvoiceTypeLabel(filterInvoiceType);
+    const typeLabel = getInvoiceTypeLabel(appliedFilters.invoiceType);
 
-    if (isMonthlyType) {
+    if (isAppliedMonthlyType) {
       headers = ["NIS", "Nama Siswa", "Kelas", "Unit", "Jenis Tagihan", "Nama Wali", "No HP Wali", "Bulan Menunggak", "Total Tunggakan"];
       rows = unpaidData.map((s) => [
         s.studentNumber,
@@ -237,7 +321,7 @@ _Sistem Keuangan Sekolah_`;
     }
 
     exportToCsv(
-      `Daftar_Tunggakan_${filterInvoiceType}_${new Date().toISOString().split("T")[0]}.csv`,
+      `Daftar_Tunggakan_${appliedFilters.invoiceType}_${new Date().toISOString().split("T")[0]}.csv`,
       headers,
       rows
     );
@@ -253,7 +337,7 @@ _Sistem Keuangan Sekolah_`;
             Laporan Tunggakan Biaya Sekolah (Belum Bayar)
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Data rekap siswa yang belum melunasi tagihan {getInvoiceTypeLabel(filterInvoiceType)}, rincian cicilan, serta pengiriman WhatsApp pengingat otomatis.
+            Data rekap siswa yang belum melunasi tagihan {getInvoiceTypeLabel(appliedFilters.invoiceType)}, rincian cicilan, serta pengiriman WhatsApp pengingat otomatis.
           </p>
         </div>
 
@@ -263,7 +347,7 @@ _Sistem Keuangan Sekolah_`;
           className="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold shadow-md transition-all cursor-pointer disabled:opacity-50 self-start sm:self-auto"
         >
           <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-          Export Daftar Tunggakan ({getInvoiceTypeLabel(filterInvoiceType)})
+          Export Daftar Tunggakan ({getInvoiceTypeLabel(appliedFilters.invoiceType)})
         </button>
       </div>
 
@@ -302,14 +386,14 @@ _Sistem Keuangan Sekolah_`;
         <div className="bg-slate-900/40 border border-slate-850 p-4 rounded-xl flex items-center justify-between backdrop-blur-md">
           <div className="space-y-1">
             <p className="text-[10px] font-bold text-slate-400 uppercase">
-              {isMonthlyType ? "Total Bulan Tunggakan" : "Jenis Tagihan"}
+              {isAppliedMonthlyType ? "Total Bulan Tunggakan" : "Jenis Tagihan"}
             </p>
             <p className="text-lg font-black text-amber-400 tracking-tight">
-              {isMonthlyType ? `${summary.grandTotalUnpaidMonthsCount} bulan` : getInvoiceTypeLabel(filterInvoiceType)}
+              {isAppliedMonthlyType ? `${summary.grandTotalUnpaidMonthsCount} bulan` : getInvoiceTypeLabel(appliedFilters.invoiceType)}
             </p>
           </div>
           <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400">
-            {isMonthlyType ? <Calendar className="w-5 h-5" /> : <Layers className="w-5 h-5" />}
+            {isAppliedMonthlyType ? <Calendar className="w-5 h-5" /> : <Layers className="w-5 h-5" />}
           </div>
         </div>
 
@@ -329,123 +413,164 @@ _Sistem Keuangan Sekolah_`;
       </div>
 
       {/* Filter and Period Selection Box */}
-      <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col lg:flex-row items-center justify-between gap-4 backdrop-blur-md">
-        {/* Period and Type selection filters */}
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          {/* Jenis Tagihan Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-[11px] text-slate-300 font-semibold">Jenis Tagihan:</span>
+      <form
+        onSubmit={handleApplyFilters}
+        className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl space-y-3 backdrop-blur-md"
+      >
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-4">
+          {/* Period and Type selection filters */}
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            {/* Jenis Tagihan Dropdown */}
+            <div className="flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="text-[11px] text-slate-300 font-semibold">Jenis Tagihan:</span>
+            </div>
+
+            <select
+              value={filterInvoiceType}
+              onChange={(e) => setFilterInvoiceType(e.target.value)}
+              className="bg-indigo-950/40 border border-indigo-500/40 text-indigo-300 font-semibold px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-400 transition-colors cursor-pointer"
+            >
+              {INVOICE_TYPES.map((t) => (
+                <option key={t.value} value={t.value} className="bg-slate-900 text-white">
+                  {t.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Month selector only for monthly bills (SPP / Fullday) */}
+            {isDraftMonthlyType ? (
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-slate-400">Hingga:</span>
+                <select
+                  value={filterMonth}
+                  onChange={(e) => setFilterMonth(Number(e.target.value))}
+                  className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+                >
+                  {MONTHS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-800/40 px-2.5 py-1 rounded-md border border-slate-800">
+                <Sparkles className="w-3 h-3 text-amber-400" />
+                <span>Tagihan Berkala / Tahunan</span>
+              </div>
+            )}
+
+            {/* Year selector */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-slate-400">Tahun:</span>
+              <input
+                type="number"
+                min="2000"
+                max="9999"
+                value={filterYear}
+                onChange={(e) => setFilterYear(Number(e.target.value))}
+                className="bg-slate-950 border border-slate-800 text-slate-350 px-2 py-1.5 rounded-lg text-[11px] w-20 text-center focus:outline-none focus:border-indigo-500 transition-colors"
+              />
+            </div>
           </div>
 
-          <select
-            value={filterInvoiceType}
-            onChange={(e) => setFilterInvoiceType(e.target.value)}
-            className="bg-indigo-950/40 border border-indigo-500/40 text-indigo-300 font-semibold px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-400 transition-colors cursor-pointer"
-          >
-            {INVOICE_TYPES.map((t) => (
-              <option key={t.value} value={t.value} className="bg-slate-900 text-white">
-                {t.label}
-              </option>
-            ))}
-          </select>
+          {/* School unit / class filters */}
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
+            <div className="flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px] text-slate-400">Filter Data:</span>
+            </div>
 
-          {/* Month selector only for monthly bills (SPP / Fullday) */}
-          {isMonthlyType ? (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-400">Hingga:</span>
+            {/* Unit selection (Hidden for unit admin & homeroom teachers) */}
+            {!isUnitAdmin && !isWaliKelas && (
               <select
-                value={filterMonth}
-                onChange={(e) => setFilterMonth(Number(e.target.value))}
+                value={filterUnitId}
+                onChange={(e) => {
+                  setFilterUnitId(e.target.value);
+                  setFilterClass(""); // Reset class when unit changes
+                }}
                 className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
               >
-                {MONTHS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.name}
+                <option value="all">Semua Unit</option>
+                {SCHOOL_UNITS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    Unit {u.name}
                   </option>
                 ))}
               </select>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-800/40 px-2.5 py-1 rounded-md border border-slate-800">
-              <Sparkles className="w-3 h-3 text-amber-400" />
-              <span>Tagihan Berkala / Tahunan</span>
-            </div>
-          )}
+            )}
 
-          {/* Year selector */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] text-slate-400">Tahun:</span>
-            <input
-              type="number"
-              min="2000"
-              max="9999"
-              value={filterYear}
-              onChange={(e) => setFilterYear(Number(e.target.value))}
-              className="bg-slate-950 border border-slate-800 text-slate-350 px-2 py-1.5 rounded-lg text-[11px] w-20 text-center focus:outline-none focus:border-indigo-500 transition-colors"
-            />
+            {/* Class query dropdown (Hidden for Homeroom teacher bimbingan) */}
+            {!isWaliKelas && (
+              <select
+                value={filterClass}
+                onChange={(e) => setFilterClass(e.target.value)}
+                className="bg-slate-950 border border-slate-800 text-white px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors max-w-[180px]"
+              >
+                <option value="">Semua Kelas</option>
+                {(isUnitAdmin && user?.schoolUnitId
+                  ? getClassesByUnitId(user.schoolUnitId)
+                  : filterUnitId !== "all"
+                  ? getClassesByUnitId(Number(filterUnitId))
+                  : ALL_PRESET_CLASSES
+                ).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
-        {/* School unit / class filters */}
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
-          <div className="flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] text-slate-400">Filter Data:</span>
+        {/* Apply & Reset actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
+          <span className="text-[11px] text-slate-500">
+            {hasPendingFilterChanges ? (
+              <span className="text-amber-400 font-medium">
+                Perubahan filter belum diterapkan — klik Terapkan Filter untuk menganalisis data.
+              </span>
+            ) : (
+              "Ubah jenis tagihan, periode, atau unit/kelas lalu klik Terapkan Filter."
+            )}
+          </span>
+          <div className="flex items-center gap-2">
+            {hasNonDefaultFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                hasPendingFilterChanges
+                  ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 ring-2 ring-indigo-400/40"
+                  : "bg-indigo-600/80 hover:bg-indigo-600 text-white"
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              Terapkan Filter
+            </button>
           </div>
-
-          {/* Unit selection (Hidden for unit admin & homeroom teachers) */}
-          {!isUnitAdmin && !isWaliKelas && (
-            <select
-              value={filterUnitId}
-              onChange={(e) => {
-                setFilterUnitId(e.target.value);
-                setFilterClass(""); // Reset class when unit changes
-              }}
-              className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
-            >
-              <option value="all">Semua Unit</option>
-              {SCHOOL_UNITS.map((u) => (
-                <option key={u.id} value={u.id}>
-                  Unit {u.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {/* Class query dropdown (Hidden for Homeroom teacher bimbingan) */}
-          {!isWaliKelas && (
-            <select
-              value={filterClass}
-              onChange={(e) => setFilterClass(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-white px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors max-w-[180px]"
-            >
-              <option value="">Semua Kelas</option>
-              {(isUnitAdmin && user?.schoolUnitId
-                ? getClassesByUnitId(user.schoolUnitId)
-                : filterUnitId !== "all"
-                ? getClassesByUnitId(Number(filterUnitId))
-                : ALL_PRESET_CLASSES
-              ).map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          )}
         </div>
-      </div>
+      </form>
 
       {/* Main Unpaid Debts Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
         <div className="overflow-x-auto">
           {loading ? (
             <div className="p-12 text-center text-slate-500 animate-pulse">
-              Menganalisis data tunggakan siswa untuk {getInvoiceTypeLabel(filterInvoiceType)}...
+              Menganalisis data tunggakan siswa untuk {getInvoiceTypeLabel(appliedFilters.invoiceType)}...
             </div>
           ) : unpaidData.length === 0 ? (
             <div className="p-12 text-center text-slate-500">
-              Luar biasa! Tidak ada data tunggakan {getInvoiceTypeLabel(filterInvoiceType)} ditemukan untuk periode filter ini.
+              Luar biasa! Tidak ada data tunggakan {getInvoiceTypeLabel(appliedFilters.invoiceType)} ditemukan untuk periode filter ini.
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
@@ -454,7 +579,7 @@ _Sistem Keuangan Sekolah_`;
                   <th className="px-6 py-4">NIS</th>
                   <th className="px-6 py-4">Nama Siswa</th>
                   <th className="px-6 py-4">Unit / Kelas</th>
-                  {isMonthlyType ? (
+                  {isAppliedMonthlyType ? (
                     <>
                       <th className="px-6 py-4">Bulan Menunggak</th>
                       <th className="px-6 py-4">Total Tunggakan</th>
@@ -494,7 +619,7 @@ _Sistem Keuangan Sekolah_`;
                       </div>
                     </td>
 
-                    {isMonthlyType ? (
+                    {isAppliedMonthlyType ? (
                       <>
                         <td className="px-6 py-4 max-w-xs">
                           <div className="flex flex-wrap gap-1">
