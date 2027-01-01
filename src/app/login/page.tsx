@@ -1,8 +1,9 @@
 import { useState, useEffect, Suspense } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
-import { KeyRound, Phone, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { KeyRound, Phone, AlertCircle, Eye, EyeOff, MessageCircle } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { buildAdminWhatsAppUrl } from "@/lib/paymentConfig";
 
 function LoginForm() {
   const navigate = useNavigate();
@@ -99,16 +100,16 @@ function LoginForm() {
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Phone number field */}
+          {/* Identifier (Email or Phone) field */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-300 block">
-              Nomor Handphone (HP)
+              Email / Nomor Handphone (HP)
             </label>
             <div className="relative">
               <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-500" />
               <input
                 type="text"
-                placeholder="Contoh: 081234567890"
+                placeholder="Contoh: 081234567890 atau admin@sekolah.sch.id"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-4 py-2.5 rounded-lg text-sm placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -157,13 +158,28 @@ function LoginForm() {
           </button>
         </form>
 
-        <div className="mt-4 text-center">
-          <Link
-            to="/cek-tagihan"
-            className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold tracking-wide transition-all border-b border-dashed border-indigo-500/30 hover:border-indigo-400 pb-0.5"
-          >
-            Cek Tagihan & Bayar SPP Online (Tanpa Login) →
-          </Link>
+        <div className="mt-4 space-y-2.5 text-center">
+          <div>
+            <Link
+              to="/cek-tagihan"
+              className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold tracking-wide transition-all border-b border-dashed border-indigo-500/30 hover:border-indigo-400 pb-0.5"
+            >
+              Cek Tagihan & Bayar SPP Online (Tanpa Login) →
+            </Link>
+          </div>
+          <div className="pt-1">
+            <a
+              href={buildAdminWhatsAppUrl(
+                "Assalamu'alaikum Admin Keuangan Yayasan Al-Uswah, saya lupa kata sandi akun SIKUAT dan mohon bantuan reset password."
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-emerald-400 transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Lupa kata sandi? Hubungi Admin via WhatsApp</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>

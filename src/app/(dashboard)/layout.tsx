@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
 import RouteGuard from "@/components/RouteGuard";
 import ThemeToggle from "@/components/ThemeToggle";
+import ChangePasswordModal from "@/components/ChangePasswordModal";
 import {
   LayoutDashboard,
   FolderTree,
@@ -19,16 +20,19 @@ import {
   PieChart,
   Shield,
   Receipt,
-  History
+  History,
+  KeyRound,
+  Smartphone
 } from "lucide-react";
 
 export default function DashboardLayout() {
   const location = useLocation();
   const pathname = location.pathname;
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const { user, logout, logoutAll } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -36,6 +40,15 @@ export default function DashboardLayout() {
       navigate("/login");
     } catch (err) {
       console.error("Logout failed", err);
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    try {
+      await logoutAll();
+      navigate("/login");
+    } catch (err) {
+      console.error("Logout all failed", err);
     }
   };
 
@@ -335,7 +348,24 @@ export default function DashboardLayout() {
                             {user.role.replace("_", " ")}
                           </p>
                         </div>
-                        <div className="border-t border-slate-800 pt-2.5">
+                        <div className="border-t border-slate-800 pt-2.5 space-y-2">
+                          <button
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              setChangePasswordOpen(true);
+                            }}
+                            className="flex items-center gap-2 w-full text-left font-semibold text-slate-300 hover:text-white transition-colors py-1 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>Ganti Kata Sandi</span>
+                          </button>
+                          <button
+                            onClick={handleLogoutAll}
+                            className="flex items-center gap-2 w-full text-left font-semibold text-amber-400 hover:text-amber-300 transition-colors py-1 cursor-pointer"
+                          >
+                            <Smartphone className="w-3.5 h-3.5" />
+                            <span>Keluar Semua Perangkat</span>
+                          </button>
                           <button
                             onClick={handleLogout}
                             className="flex items-center gap-2 w-full text-left font-bold text-rose-450 hover:text-rose-350 transition-colors py-1 cursor-pointer"
@@ -359,6 +389,13 @@ export default function DashboardLayout() {
             </div>
           </main>
         </div>
+
+        <ChangePasswordModal
+          isOpen={Boolean(user?.mustChangePassword) || changePasswordOpen}
+          forced={Boolean(user?.mustChangePassword)}
+          onClose={() => setChangePasswordOpen(false)}
+          onLogout={handleLogout}
+        />
       </div>
     </RouteGuard>
   );

@@ -9,6 +9,7 @@ export interface UserProfile {
   role: "SUPER_ADMIN" | "UNIT_ADMIN" | "WALI_KELAS" | "PARENT";
   schoolUnitId: number | null;
   className: string | null;
+  mustChangePassword?: boolean;
 }
 
 interface AuthState {
@@ -16,8 +17,10 @@ interface AuthState {
   isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
-  login: (phoneNumber: string, password: string) => Promise<UserProfile>;
+  login: (identifier: string, password: string) => Promise<UserProfile>;
   logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<UserProfile>;
   fetchMe: () => Promise<UserProfile | null>;
   clearError: () => void;
 }
@@ -28,19 +31,19 @@ export const useAuthStore = create<AuthState>((set) => ({
   loading: false,
   error: null,
 
-  login: async (phoneNumber, password) => {
+  login: async (identifier, password) => {
     set({ loading: true, error: null });
     try {
       const response = await api.post("/auth/login", {
-        phoneNumber,
-        identifier: phoneNumber,
-        password
+        phoneNumber: identifier,
+        identifier,
+        password,
       });
       const { data } = response.data;
       set({ user: data, isAuthenticated: true, loading: false });
       return data;
     } catch (error: any) {
-      const message = error.response?.data?.message || "Nomor HP atau password salah";
+      const message = error.response?.data?.message || "Email/Nomor HP atau password salah";
       set({ error: message, loading: false });
       throw new Error(message);
     }
@@ -49,13 +52,33 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: async () => {
     set({ loading: true });
     try {
-      // Call backend logout endpoint to clear cookie
       await api.post("/auth/logout");
     } catch (error) {
       console.error("Failed backend logout call, clearing local state anyway", error);
     } finally {
       set({ user: null, isAuthenticated: false, loading: false });
     }
+  },
+
+  logoutAll: async () => {
+    set({ loading: true });
+    try {
+      await api.post("/auth/logout-all");
+    } catch (error) {
+      console.error("Failed backend logout-all call, clearing local state anyway", error);
+    } finally {
+      set({ user: null, isAuthenticated: false, loading: false });
+    }
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const response = await api.post("/auth/change-password", {
+      currentPassword,
+      newPassword,
+    });
+    const { data } = response.data;
+    set({ user: data, isAuthenticated: true });
+    return data;
   },
 
   fetchMe: async () => {
@@ -65,7 +88,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const { data } = response.data;
       set({ user: data, isAuthenticated: true, loading: false });
       return data;
-    } catch (error) {
+    } catch {
       set({ user: null, isAuthenticated: false, loading: false });
       return null;
     }
