@@ -17,6 +17,7 @@ import {
   Upload
 } from "lucide-react";
 import StudentImportModal from "@/components/students/StudentImportModal";
+import ModalDialog from "@/components/ModalDialog";
 import {
   studentService,
   type StudentRecord as Student,
@@ -1252,211 +1253,268 @@ export default function StudentsPage() {
       />
 
       {/* Modal CRUD Dialog */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in text-xs">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
+      <ModalDialog
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        dismissible={!isSubmitting}
+        ariaLabelledBy="student-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90dvh] overflow-y-auto text-xs text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setIsModalOpen(false)}
+          aria-label="Tutup dialog pendaftaran siswa"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <h2 id="student-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+          {modalMode === "create" ? "Pendaftaran Siswa Baru" : "Edit Informasi Siswa"}
+        </h2>
+
+        <form onSubmit={handleSave} className="space-y-4">
+          
+          {/* NIS field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-nis" className="font-semibold text-slate-300 block">
+              Nomor Induk Siswa (NIS)
+            </label>
+            {modalMode === "create" ? (
+              <input
+                id="student-form-nis"
+                name="studentNumber"
+                type="text"
+                required
+                minLength={3}
+                maxLength={50}
+                spellCheck={false}
+                placeholder="Contoh: 1234 atau PPDB-2026-001"
+                value={formNis}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^a-zA-Z0-9_-]/g, "");
+                  if (val.length <= 50) {
+                    setFormNis(val);
+                  }
+                }}
+                className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors font-mono"
+              />
+            ) : (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400 font-mono">
+                {formNis}
+              </div>
+            )}
+          </div>
+
+          {/* Student Name field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-name" className="font-semibold text-slate-300 block">
+              Nama Lengkap Siswa
+            </label>
+            <input
+              id="student-form-name"
+              name="name"
+              type="text"
+              required
+              placeholder="Nama Siswa"
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* Class Name field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-class" className="font-semibold text-slate-300 block">
+              Kelas
+            </label>
+            {isWaliKelas && modalMode === "create" ? (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                {user?.className}
+              </div>
+            ) : (
+              <select
+                id="student-form-class"
+                name="className"
+                value={formClassName}
+                onChange={(e) => setFormClassName(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                <option value="">-- Pilih Kelas --</option>
+                <option value="PPDB">PPDB (Calon Siswa Baru)</option>
+                {getClassesByUnitId(formUnitId).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* School Unit selection */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-unit" className="font-semibold text-slate-300 block">
+              Unit Sekolah
+            </label>
+            {isUnitAdmin || isWaliKelas ? (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                Unit {getUnitName(formUnitId)}
+              </div>
+            ) : (
+              <select
+                id="student-form-unit"
+                name="schoolUnitId"
+                value={formUnitId}
+                onChange={(e) => {
+                  const nextUnitId = Number(e.target.value);
+                  setFormUnitId(nextUnitId);
+                  setFormClassName("");
+                  if (nextUnitId !== 3) {
+                    setFormSdExtracurricularIds([]);
+                  }
+                  if (nextUnitId !== 1 && nextUnitId !== 2) {
+                    setFormIsFullday(false);
+                    setFormDiscountEquipment(0);
+                    setFormDiscountExtracurricular(0);
+                  }
+                }}
+                className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                {SCHOOL_UNITS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* Student birthdate field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-birthdate" className="font-semibold text-slate-300 block">
+              Tanggal Lahir Siswa (Password default wali: DDMMYYYY)
+            </label>
+            <input
+              id="student-form-birthdate"
+              name="birthDate"
+              type="date"
+              aria-describedby="student-birthdate-hint"
+              value={formBirthDate}
+              onChange={(e) => setFormBirthDate(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+            <p id="student-birthdate-hint" className="text-[10px] text-slate-500">
+              Digunakan sebagai password awal akun wali baru (format DDMMYYYY). Jika dikosongkan, fallback ke <code>parent123</code>.
+            </p>
+          </div>
+
+          {/* Enrollment Year field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-year" className="font-semibold text-slate-300 block">
+              Tahun Angkatan Masuk
+            </label>
+            <input
+              id="student-form-year"
+              name="enrollmentYear"
+              type="number"
+              inputMode="numeric"
+              min="2000"
+              max="9999"
+              value={formYear}
+              onChange={(e) => setFormYear(Number(e.target.value))}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* SPP Discount Amount field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-discount" className="font-semibold text-slate-300 block">
+              Nominal Diskon SPP (Rupiah)
+            </label>
+            <input
+              id="student-form-discount"
+              name="discountAmount"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Contoh: 20000"
+              value={formDiscount}
+              onChange={(e) => setFormDiscount(Number(e.target.value))}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* Status Pendaftaran field */}
+          <div className="space-y-1.5">
+            <label htmlFor="student-form-regstatus" className="font-semibold text-slate-300 block">
+              Status Pendaftaran / Kenaikan
+            </label>
+            <select
+              id="student-form-regstatus"
+              name="registrationStatus"
+              value={formRegistrationStatus}
+              onChange={(e) => setFormRegistrationStatus(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
             >
-              <X className="w-4 h-4" />
-            </button>
+              <option value="BARU">Baru (PPDB / Siswa Baru)</option>
+              <option value="NAIK_KELAS">Naik Kelas (Siswa Lama / Naik Jenjang)</option>
+              <option value="TINGGAL_KELAS">Tinggal Kelas</option>
+            </select>
+          </div>
 
-            <h2 className="text-base font-bold text-white mb-6">
-              {modalMode === "create" ? "Pendaftaran Siswa Baru" : "Edit Informasi Siswa"}
-            </h2>
-
-            <form onSubmit={handleSave} className="space-y-4">
-              
-              {/* NIS field */}
+          {/* Conditional Equipment & Extracurricular discounts for KB & RA */}
+          {(formUnitId === 1 || formUnitId === 2) && (
+            <>
               <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Nomor Induk Siswa (NIS)</label>
-                {modalMode === "create" ? (
-                  <input
-                    type="text"
-                    maxLength={50}
-                    placeholder="Contoh: 1234 atau PPDB-2026-001"
-                    value={formNis}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/[^a-zA-Z0-9_-]/g, "");
-                      if (val.length <= 50) {
-                        setFormNis(val);
-                      }
-                    }}
-                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors font-mono"
-                  />
-                ) : (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400 font-mono">
-                    {formNis}
-                  </div>
-                )}
-              </div>
-
-              {/* Student Name field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Nama Lengkap Siswa</label>
+                <label htmlFor="student-form-discount-equip" className="font-semibold text-slate-300 block">
+                  Nominal Diskon Peralatan (Rupiah)
+                </label>
                 <input
-                  type="text"
-                  placeholder="Nama Siswa"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* Class Name field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Kelas</label>
-                {isWaliKelas && modalMode === "create" ? (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                    {user?.className}
-                  </div>
-                ) : (
-                  <select
-                    value={formClassName}
-                    onChange={(e) => setFormClassName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                  >
-                    <option value="">-- Pilih Kelas --</option>
-                    <option value="PPDB">PPDB (Calon Siswa Baru)</option>
-                    {getClassesByUnitId(formUnitId).map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* School Unit selection */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Unit Sekolah</label>
-                {isUnitAdmin || isWaliKelas ? (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                    Unit {getUnitName(formUnitId)}
-                  </div>
-                ) : (
-                  <select
-                    value={formUnitId}
-                    onChange={(e) => {
-                      const nextUnitId = Number(e.target.value);
-                      setFormUnitId(nextUnitId);
-                      setFormClassName("");
-                      if (nextUnitId !== 3) {
-                        setFormSdExtracurricularIds([]);
-                      }
-                      if (nextUnitId !== 1 && nextUnitId !== 2) {
-                        setFormIsFullday(false);
-                        setFormDiscountEquipment(0);
-                        setFormDiscountExtracurricular(0);
-                      }
-                    }}
-                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                  >
-                    {SCHOOL_UNITS.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* Student birthdate field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tanggal Lahir Siswa (Password default wali: DDMMYYYY)</label>
-                <input
-                  type="date"
-                  value={formBirthDate}
-                  onChange={(e) => setFormBirthDate(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-                <p className="text-[10px] text-slate-500">
-                  Digunakan sebagai password awal akun wali baru (format DDMMYYYY). Jika dikosongkan, fallback ke <code>parent123</code>.
-                </p>
-              </div>
-
-              {/* Enrollment Year field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tahun Angkatan Masuk</label>
-                <input
+                  id="student-form-discount-equip"
+                  name="discountEquipment"
                   type="number"
-                  min="2000"
-                  max="9999"
-                  value={formYear}
-                  onChange={(e) => setFormYear(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* SPP Discount Amount field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Nominal Diskon SPP (Rupiah)</label>
-                <input
-                  type="number"
+                  inputMode="numeric"
                   min="0"
-                  placeholder="Contoh: 20000"
-                  value={formDiscount}
-                  onChange={(e) => setFormDiscount(Number(e.target.value))}
+                  placeholder="Contoh: 50000"
+                  value={formDiscountEquipment}
+                  onChange={(e) => setFormDiscountEquipment(Number(e.target.value))}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 />
               </div>
 
-              {/* Status Pendaftaran field */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Status Pendaftaran / Kenaikan</label>
-                <select
-                  value={formRegistrationStatus}
-                  onChange={(e) => setFormRegistrationStatus(e.target.value)}
+                <label htmlFor="student-form-discount-extra" className="font-semibold text-slate-300 block">
+                  Nominal Diskon Ekstrakurikuler (Rupiah)
+                </label>
+                <input
+                  id="student-form-discount-extra"
+                  name="discountExtracurricular"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 30000"
+                  value={formDiscountExtracurricular}
+                  onChange={(e) => setFormDiscountExtracurricular(Number(e.target.value))}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                >
-                  <option value="BARU">Baru (PPDB / Siswa Baru)</option>
-                  <option value="NAIK_KELAS">Naik Kelas (Siswa Lama / Naik Jenjang)</option>
-                  <option value="TINGGAL_KELAS">Tinggal Kelas</option>
-                </select>
+                />
               </div>
 
-              {/* Conditional Equipment & Extracurricular discounts for KB & RA */}
-              {(formUnitId === 1 || formUnitId === 2) && (
-                <>
-                  <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Nominal Diskon Peralatan (Rupiah)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder="Contoh: 50000"
-                      value={formDiscountEquipment}
-                      onChange={(e) => setFormDiscountEquipment(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Nominal Diskon Ekstrakurikuler (Rupiah)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder="Contoh: 30000"
-                      value={formDiscountExtracurricular}
-                      onChange={(e) => setFormDiscountExtracurricular(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
-                    <input
-                      type="checkbox"
-                      id="isFulldayCheckbox"
-                      checked={formIsFullday}
-                      onChange={(e) => setFormIsFullday(e.target.checked)}
-                      className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-                    />
-                    <label htmlFor="isFulldayCheckbox" className="font-semibold text-amber-300 cursor-pointer select-none text-xs">
-                      Ikut Program Fullday (Opsional - KB & RA)
-                    </label>
-                  </div>
-                </>
-              )}
+              <div className="flex items-center gap-2 pt-2 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20">
+                <input
+                  type="checkbox"
+                  id="isFulldayCheckbox"
+                  checked={formIsFullday}
+                  onChange={(e) => setFormIsFullday(e.target.checked)}
+                  className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                />
+                <label htmlFor="isFulldayCheckbox" className="font-semibold text-amber-300 cursor-pointer select-none text-xs">
+                  Ikut Program Fullday (Opsional - KB & RA)
+                </label>
+              </div>
+            </>
+          )}
 
               {/* Optional SD Extracurricular selection */}
               {formUnitId === 3 && sdExtras.length > 0 && (
@@ -1507,36 +1565,53 @@ export default function StudentsPage() {
               <div className="pt-2 border-t border-slate-800/80 mt-4 space-y-3">
                 <p className="font-bold text-white">Informasi Orang Tua / Wali Murid</p>
                 
-                    <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">Nama Lengkap Wali</label>
-                      <input
-                        type="text"
-                        placeholder="Nama Orang Tua"
-                        value={formParentName}
-                        onChange={(e) => setFormParentName(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">No. HP Wali (ID Login)</label>
-                      <input
-                        type="text"
-                        placeholder="Contoh: 08123456789"
-                        value={formParentPhoneNumber}
-                        onChange={(e) => setFormParentPhoneNumber(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">Email Wali (Opsional)</label>
-                      <input
-                        type="email"
-                        placeholder="wali@example.com"
-                        value={formParentEmail}
-                        onChange={(e) => setFormParentEmail(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
-                      />
-                    </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="student-form-parent-name" className="font-semibold text-slate-300 block">
+                    Nama Lengkap Wali
+                  </label>
+                  <input
+                    id="student-form-parent-name"
+                    name="parentName"
+                    type="text"
+                    required
+                    placeholder="Nama Orang Tua"
+                    value={formParentName}
+                    onChange={(e) => setFormParentName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="student-form-parent-phone" className="font-semibold text-slate-300 block">
+                    No. HP Wali (ID Login)
+                  </label>
+                  <input
+                    id="student-form-parent-phone"
+                    name="parentPhoneNumber"
+                    type="tel"
+                    inputMode="tel"
+                    spellCheck={false}
+                    required
+                    placeholder="Contoh: 08123456789"
+                    value={formParentPhoneNumber}
+                    onChange={(e) => setFormParentPhoneNumber(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="student-form-parent-email" className="font-semibold text-slate-300 block">
+                    Email Wali (Opsional)
+                  </label>
+                  <input
+                    id="student-form-parent-email"
+                    name="parentEmail"
+                    type="email"
+                    spellCheck={false}
+                    placeholder="wali@example.com"
+                    value={formParentEmail}
+                    onChange={(e) => setFormParentEmail(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
               </div>
 
               {/* Submit Buttons */}
@@ -1562,9 +1637,7 @@ export default function StudentsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
 
 
     </div>

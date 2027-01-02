@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
+import ModalDialog from "@/components/ModalDialog";
 import {
   KeyRound,
   Eye,
@@ -25,6 +26,7 @@ export default function ChangePasswordModal({
   onLogout,
 }: ChangePasswordModalProps) {
   const { changePassword } = useAuthStore();
+  const titleId = useId();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -45,8 +47,6 @@ export default function ChangePasswordModal({
       setSuccess(null);
     }
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const hasMinLength = newPassword.length >= 8;
   const hasLetter = /[A-Za-z]/.test(newPassword);
@@ -99,23 +99,29 @@ export default function ChangePasswordModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
-              <KeyRound className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">
-                {forced ? "Wajib Ganti Kata Sandi" : "Ganti Kata Sandi"}
-              </h3>
-              <p className="text-[11px] text-slate-400">
-                Perbarui keamanan akun SIKUAT Anda
-              </p>
-            </div>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      dismissible={!forced && !submitting}
+      ariaLabelledBy={titleId}
+      dialogClassName="w-full max-w-md"
+      panelClassName="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-100 animate-scale-up"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
+            <KeyRound className="w-4 h-4" aria-hidden="true" />
           </div>
+          <div>
+            <h2 id={titleId} className="text-sm font-bold text-white">
+              {forced ? "Wajib Ganti Kata Sandi" : "Ganti Kata Sandi"}
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              Perbarui keamanan akun SIKUAT Anda
+            </p>
+          </div>
+        </div>
           {!forced && onClose && (
             <button
               type="button"
@@ -304,13 +310,12 @@ export default function ChangePasswordModal({
             <button
               type="submit"
               disabled={submitting || !hasMinLength || !hasLetter || !hasDigit || !matchesConfirm}
-              className="px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               {submitting ? "Menyimpan..." : "Simpan Kata Sandi"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

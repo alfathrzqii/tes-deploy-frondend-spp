@@ -1,5 +1,7 @@
 import type React from "react";
+import { useId } from "react";
 import { Upload, Info, CheckCircle2, X } from "lucide-react";
+import ModalDialog from "@/components/ModalDialog";
 import { formatRupiah } from "@/lib/formatters";
 import type { StudentImportResult } from "@/services/studentService";
 
@@ -39,22 +41,32 @@ export default function StudentImportModal({
   onSubmit,
   onClose,
 }: StudentImportModalProps) {
-  if (!isOpen) return null;
+  const titleId = useId();
+  const csvTextareaId = useId();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in text-xs">
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      dismissible={!importLoading}
+      ariaLabelledBy={titleId}
+      dialogClassName="w-full max-w-2xl"
+      panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90dvh] overflow-y-auto text-xs text-slate-100 animate-scale-up"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        disabled={importLoading}
+        aria-label="Tutup dialog import data siswa"
+        className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
 
-        <h2 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-          <Upload className="w-4 h-4 text-indigo-400" />
-          Import Data Siswa via CSV / Excel
-        </h2>
+      <h2 id={titleId} className="text-sm font-bold text-white mb-4 flex items-center gap-2 pr-6">
+        <Upload className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+        Import Data Siswa via CSV / Excel
+      </h2>
 
         <div className="bg-slate-950/80 border border-slate-850 p-4 rounded-xl mb-4 space-y-2">
           <p className="font-semibold text-slate-300 flex items-center gap-1.5">
@@ -106,8 +118,12 @@ export default function StudentImportModal({
 
           {!parsedRows && (
             <div className="space-y-1.5">
-              <label className="font-semibold text-slate-300">Teks CSV Data Siswa</label>
+              <label htmlFor={csvTextareaId} className="font-semibold text-slate-300 block">
+                Teks CSV Data Siswa
+              </label>
               <textarea
+                id={csvTextareaId}
+                name="csvText"
                 rows={6}
                 placeholder={
                   "nis,nama,kelas,unit,angkatan,diskon,tanggal_lahir,nama_ortu,hp_ortu,email_ortu\n1234,Ananda Pradana,6A,SD,2024,0,12-10-2014,Agus Pradana,089999999999,agus@test.com"
@@ -207,7 +223,6 @@ export default function StudentImportModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

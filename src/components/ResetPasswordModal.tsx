@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { api } from "@/lib/api";
+import ModalDialog from "@/components/ModalDialog";
 import {
   KeyRound,
   X,
@@ -43,6 +44,7 @@ export default function ResetPasswordModal({
   onClose,
   onSuccess,
 }: ResetPasswordModalProps) {
+  const titleId = useId();
   const [customPassword, setCustomPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +60,9 @@ export default function ResetPasswordModal({
     }
   }, [user]);
 
-  if (!user) return null;
-
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
     setError(null);
 
     const trimmed = customPassword.trim();
@@ -96,9 +97,9 @@ export default function ResetPasswordModal({
     }
   };
 
-  const waNumber = formatIndonesiaWhatsAppNumber(user.phoneNumber);
+  const waNumber = formatIndonesiaWhatsAppNumber(user?.phoneNumber ?? null);
   const waHref =
-    waNumber && temporaryPassword
+    user && waNumber && temporaryPassword
       ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
           `Assalamu'alaikum ${user.name},\n\nKata sandi akun SIKUAT Yayasan Al-Uswah Anda telah direset oleh Admin.\n\nID Login: ${
             user.phoneNumber || user.email || "-"
@@ -107,16 +108,26 @@ export default function ResetPasswordModal({
       : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+    <ModalDialog
+      isOpen={Boolean(user)}
+      onClose={onClose}
+      dismissible={!submitting}
+      ariaLabelledBy={titleId}
+      dialogClassName="w-full max-w-md"
+      panelClassName="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-100 animate-scale-up"
+    >
+      {user && (
+        <>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-400">
-              <KeyRound className="w-4 h-4" />
+              <KeyRound className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Reset Kata Sandi Pengguna</h3>
+              <h2 id={titleId} className="text-sm font-bold text-white">
+                Reset Kata Sandi Pengguna
+              </h2>
               <p className="text-[11px] text-slate-400 truncate max-w-[260px]">
                 {user.name} ({user.phoneNumber || user.email || "-"})
               </p>
@@ -256,7 +267,7 @@ export default function ResetPasswordModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+                  className="px-5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer"
                 >
                   Selesai
                 </button>
@@ -264,7 +275,8 @@ export default function ResetPasswordModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }

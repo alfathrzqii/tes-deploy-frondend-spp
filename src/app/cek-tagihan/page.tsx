@@ -15,11 +15,9 @@ import {
   Loader2,
   CreditCard,
   X,
-  Copy,
   Check,
   QrCode,
   Building2,
-  Wallet,
   ArrowRight,
   Printer,
   Download
@@ -33,6 +31,8 @@ import {
 } from "@/lib/paymentConfig";
 import { drawQrCodeToCanvas } from "@/lib/qrCodeGenerator";
 import LocalQrCode from "@/components/LocalQrCode";
+import ModalDialog from "@/components/ModalDialog";
+import CopyButton from "@/components/CopyButton";
 
 interface StudentInfo {
   id: number;
@@ -95,8 +95,6 @@ export default function CekTagihanPage() {
   const [paymentMethod, setPaymentMethod] = useState<"qris" | "bni_va" | "bri_va" | "cimb_niaga_va" | "tf_manual">(
     IS_PAYMENT_GATEWAY_MAINTENANCE ? "tf_manual" : "qris"
   );
-  const [vaNumber] = useState(() => `89022${Math.floor(1000000000 + Math.random() * 9000000000)}`);
-  const [copied, setCopied] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
 
@@ -666,12 +664,6 @@ export default function CekTagihanPage() {
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <div className="relative min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden font-sans">
       {/* Decorative Blur Orbs */}
@@ -679,15 +671,15 @@ export default function CekTagihanPage() {
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-violet-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 
       {/* Main Container */}
-      <div className="max-w-4xl mx-auto px-4 py-8 relative z-10">
+      <main className="max-w-4xl mx-auto px-4 py-8 relative z-10">
         
         {/* Top Navbar */}
-        <div className="flex items-center justify-between mb-8 pb-6 border-b border-slate-800/60">
+        <header className="flex items-center justify-between mb-8 pb-6 border-b border-slate-800/60">
           <Link
             to="/login"
             className="flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Kembali ke Login</span>
           </Link>
 
@@ -696,17 +688,19 @@ export default function CekTagihanPage() {
               <span className="text-[10px] uppercase font-bold tracking-widest text-slate-500">
                 Portal Publik Wali Murid
               </span>
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></div>
             </div>
             <ThemeToggle />
           </div>
-        </div>
+        </header>
 
         {/* Hero Section */}
         <div className="text-center mb-10">
           <img
             src="/logo-sikuat.png"
             alt="SIKUAT Logo"
+            width={96}
+            height={96}
             className="w-24 h-24 mx-auto object-contain mb-3 drop-shadow-lg"
           />
           <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
@@ -721,12 +715,20 @@ export default function CekTagihanPage() {
         </div>
 
         {/* Search Box Card */}
-        <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 p-6 rounded-2xl shadow-xl mb-8">
+        <search className="block bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 p-6 rounded-2xl shadow-xl mb-8">
           <form onSubmit={handleSearch} className="space-y-4 sm:space-y-0 sm:flex sm:items-center sm:gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-500" />
+              <label htmlFor="cek-tagihan-nis" className="visually-hidden">
+                Nomor Induk Siswa (NIS)
+              </label>
+              <Search className="absolute left-3.5 top-3.5 w-5 h-5 text-slate-500" aria-hidden="true" />
               <input
-                type="text"
+                id="cek-tagihan-nis"
+                name="studentNumber"
+                type="search"
+                spellCheck={false}
+                enterKeyHint="search"
+                required
                 placeholder="Masukkan NIS Siswa (contoh: TK-2025-001)"
                 value={studentNumber}
                 onChange={(e) => setStudentNumber(e.target.value)}
@@ -736,7 +738,12 @@ export default function CekTagihanPage() {
             </div>
 
             <div className="flex gap-2 sm:gap-0">
+              <label htmlFor="cek-tagihan-year" className="visually-hidden">
+                Tahun Tagihan
+              </label>
               <select
+                id="cek-tagihan-year"
+                name="year"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
                 className="bg-slate-950 border border-slate-800 text-white px-4 py-3.5 rounded-xl text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
@@ -755,14 +762,14 @@ export default function CekTagihanPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 sm:flex-initial bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white px-6 py-3.5 rounded-xl font-semibold text-sm transition-all shadow-md shadow-indigo-500/10 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 sm:flex-initial bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white px-6 py-3.5 rounded-xl font-semibold text-sm transition-all shadow-md shadow-indigo-500/10 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 ) : (
                   <>
                     <span>Cek Tagihan</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -770,9 +777,12 @@ export default function CekTagihanPage() {
           </form>
 
           {error && (
-            <div className="mt-4 flex flex-col gap-3.5 bg-red-950/45 border border-red-500/35 p-4 rounded-xl text-sm text-red-400">
+            <div
+              role="alert"
+              className="mt-4 flex flex-col gap-3.5 bg-red-950/45 border border-red-500/35 p-4 rounded-xl text-sm text-red-400"
+            >
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{error}</span>
               </div>
               {error.includes("akun") && (
@@ -781,12 +791,12 @@ export default function CekTagihanPage() {
                   className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-650 hover:bg-indigo-600 text-white rounded-xl text-xs font-bold transition-all shadow-md w-full sm:w-auto self-start cursor-pointer"
                 >
                   <span>Masuk ke Portal Wali Murid</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               )}
             </div>
           )}
-        </div>
+        </search>
 
         {/* Student Profile Card & Invoices */}
         {student && (
@@ -1002,30 +1012,37 @@ export default function CekTagihanPage() {
           </div>
         )}
 
-      </div>
+      </main>
 
       {/* Midtrans Snap Modal Overlay */}
-      {snapOpen && selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn">
-          {/* Snap Container */}
-          <div className="w-full max-w-md bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col relative animate-scaleUp max-h-[92vh]">
-            
+      <ModalDialog
+        isOpen={Boolean(snapOpen && selectedInvoice)}
+        onClose={() => setSnapOpen(false)}
+        dismissible={!processingPayment}
+        ariaLabelledBy="public-snap-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-white text-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col relative animate-scaleUp max-h-[92dvh]"
+      >
+        {selectedInvoice && (
+          <>
             {/* Header: Midtrans Logo & Total */}
             <div className="bg-slate-50 px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
               <div>
                 <span className="text-[8px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">
                   GATEWAY PEMBAYARAN ONLINE
                 </span>
-                <h3 className="font-extrabold text-indigo-600 text-sm flex items-center gap-1">
+                <h2 id="public-snap-modal-title" className="font-extrabold text-indigo-600 text-sm flex items-center gap-1">
                   SIKUAT <span className="text-slate-500 font-medium text-[10px] bg-slate-200/60 px-1.5 py-0.5 rounded ml-1">Pembayaran Resmi</span>
-                </h3>
+                </h2>
               </div>
               <button
+                type="button"
                 onClick={() => setSnapOpen(false)}
+                aria-label="Tutup dialog pembayaran online"
                 className="text-slate-400 hover:text-slate-700 p-1.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
                 disabled={processingPayment}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -1465,19 +1482,12 @@ export default function CekTagihanPage() {
                                   <span className="font-mono font-bold text-slate-800 text-xs tracking-wide">
                                     {realVaNumber}
                                   </span>
-                                  <button
-                                    onClick={() => copyToClipboard(realVaNumber)}
+                                  <CopyButton
+                                    text={realVaNumber}
+                                    ariaLabel="Salin nomor Virtual Account"
                                     className="text-indigo-600 hover:text-indigo-800 p-1 flex items-center gap-0.5 cursor-pointer font-bold text-[9px]"
-                                  >
-                                    {copied ? (
-                                      <Check className="w-3 h-3" />
-                                    ) : (
-                                      <>
-                                        <Copy className="w-3 h-3" />
-                                        <span className="font-semibold">Salin</span>
-                                      </>
-                                    )}
-                                  </button>
+                                    iconClassName="w-3 h-3"
+                                  />
                                 </div>
                                 <div className="flex justify-between text-[9px] text-slate-500 font-medium">
                                   <span>Biaya Layanan</span>
@@ -1508,19 +1518,12 @@ export default function CekTagihanPage() {
                                     <span className="font-mono font-bold text-slate-800 tracking-wide text-xs">
                                       {MANUAL_TRANSFER_CONFIG.accountNumber}
                                     </span>
-                                    <button
-                                      onClick={() => copyToClipboard(MANUAL_TRANSFER_CONFIG.accountNumber)}
-                                      className="text-indigo-650 hover:text-indigo-805 p-0.5 flex items-center gap-0.5 cursor-pointer text-[9px]"
-                                    >
-                                      {copied ? (
-                                        <Check className="w-3 h-3" />
-                                      ) : (
-                                        <>
-                                          <Copy className="w-3 h-3" />
-                                          <span className="font-semibold">Salin</span>
-                                        </>
-                                      )}
-                                    </button>
+                                    <CopyButton
+                                      text={MANUAL_TRANSFER_CONFIG.accountNumber}
+                                      ariaLabel="Salin nomor rekening BSI"
+                                      className="text-indigo-650 hover:text-indigo-805 p-0.5 flex items-center gap-0.5 cursor-pointer text-[9px] font-semibold"
+                                      iconClassName="w-3 h-3"
+                                    />
                                   </div>
                                 </div>
                                 <div className="flex justify-between items-center text-[10px]">
@@ -1581,9 +1584,9 @@ export default function CekTagihanPage() {
                 )}
               </div>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalDialog>
     </div>
   );
 }

@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  Calendar,
-  Layers,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -22,6 +20,7 @@ import {
 import { printA4FourSlotReceipt } from "@/lib/receiptPrinter";
 import { MONTHS, formatRupiah } from "@/lib/formatters";
 import PaymentMethodModal from "@/components/PaymentMethodModal";
+import ModalDialog from "@/components/ModalDialog";
 
 interface Invoice {
   id: number;
@@ -734,20 +733,26 @@ export default function InvoicesPage() {
       </div>
 
       {/* Modal Selection Kwitansi A4 */}
-      {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in text-xs">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4">
-            <button
-              onClick={() => setIsPrintModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <ModalDialog
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        ariaLabelledBy="invoices-print-modal-title"
+        dialogClassName="w-full max-w-lg"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4 text-xs text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          onClick={() => setIsPrintModalOpen(false)}
+          aria-label="Tutup dialog pilih kwitansi"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
 
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Printer className="w-5 h-5 text-indigo-400" />
-              Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
-            </h2>
+        <h2 id="invoices-print-modal-title" className="text-base font-bold text-white flex items-center gap-2 pr-6">
+          <Printer className="w-5 h-5 text-indigo-400" aria-hidden="true" />
+          Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
+        </h2>
             <p className="text-xs text-slate-400">
               Centang hingga 4 tagihan/bulan milik <b>{modalStudentName}</b> yang ingin dicetak bersama dalam 1 lembar kertas A4:
             </p>
@@ -823,13 +828,11 @@ export default function InvoicesPage() {
                   }}
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-md transition-all text-xs cursor-pointer flex items-center gap-1.5"
                 >
-                  <Printer className="w-4 h-4" /> Cetak Lembar A4 ({modalSelectedKeys.length})
+                  <Printer className="w-4 h-4" aria-hidden="true" /> Cetak Lembar A4 ({modalSelectedKeys.length})
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
 
       <PaymentMethodModal
         isOpen={Boolean(payModalInvoice)}

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import RouteGuard from "@/components/RouteGuard";
 import ResetPasswordModal from "@/components/ResetPasswordModal";
+import ModalDialog from "@/components/ModalDialog";
 
 interface UserItem {
   id: number;
@@ -429,19 +430,27 @@ export default function UsersPage() {
         </div>
 
         {/* Create/Edit Modal Dialog */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-            <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <ModalDialog
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          dismissible={!isSubmitting}
+          ariaLabelledBy="user-modal-title"
+          dialogClassName="w-full max-w-md"
+          panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90dvh] overflow-y-auto text-xs text-slate-100 animate-scale-up"
+        >
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => setIsModalOpen(false)}
+            aria-label="Tutup dialog akun pengguna"
+            className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
 
-              <h2 className="text-base font-bold text-white mb-6">
-                {modalMode === "create" ? "Tambah Akun Pengguna Baru" : "Edit Profil Akun"}
-              </h2>
+          <h2 id="user-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+            {modalMode === "create" ? "Tambah Akun Pengguna Baru" : "Edit Profil Akun"}
+          </h2>
 
               <form onSubmit={handleSave} className="space-y-4">
                 
@@ -611,9 +620,7 @@ export default function UsersPage() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+        </ModalDialog>
 
         <ResetPasswordModal
           user={resetTargetUser}

@@ -17,12 +17,9 @@ import {
   TrendingUp,
   ChevronRight,
   X,
-  Copy,
   Check,
   QrCode,
   Building2,
-  CreditCard,
-  ArrowRight,
   AlertTriangle,
   RefreshCw,
   Layers,
@@ -36,6 +33,8 @@ import {
   buildAdminWhatsAppUrl,
 } from "@/lib/paymentConfig";
 import LocalQrCode from "@/components/LocalQrCode";
+import ModalDialog from "@/components/ModalDialog";
+import CopyButton from "@/components/CopyButton";
 
 interface RecentTransaction {
   id: number;
@@ -89,7 +88,6 @@ export default function DashboardPage() {
     IS_PAYMENT_GATEWAY_MAINTENANCE ? "tf_manual" : "qris"
   );
   const [vaNumber, setVaNumber] = useState("");
-  const [copied, setCopied] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [pakasirLoading, setPakasirLoading] = useState(false);
@@ -336,12 +334,6 @@ export default function DashboardPage() {
     window.open(getWhatsAppLink(), "_blank", "noopener,noreferrer");
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const handlePrintSuccessReceipt = () => {
     if (!selectedInvoice || !selectedChild) return;
     const isSpp = !selectedInvoice.invoiceType || selectedInvoice.invoiceType === "SPP";
@@ -449,12 +441,6 @@ export default function DashboardPage() {
 
     return allLinks.filter((link) => link.roles.includes(role));
   };
-
-  // Spending ratio calculation
-  const expensePercentage = summary.totalIncome > 0
-    ? Math.min(100, Math.round((summary.totalExpense / summary.totalIncome) * 100))
-    : 0;
-  const netPercentage = 100 - expensePercentage;
 
   return (
     <div className="space-y-8 relative">
@@ -1016,26 +1002,34 @@ export default function DashboardPage() {
       )}
 
       {/* Midtrans Snap Modal Overlay for Parents */}
-      {snapOpen && selectedInvoice && selectedChild && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-fade-in text-xs text-slate-800">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col relative animate-scaleUp">
-            
+      <ModalDialog
+        isOpen={Boolean(snapOpen && selectedInvoice && selectedChild)}
+        onClose={() => setSnapOpen(false)}
+        dismissible={!processingPayment}
+        ariaLabelledBy="parent-snap-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col relative animate-scaleUp text-xs text-slate-800 max-h-[92dvh] overflow-y-auto"
+      >
+        {selectedInvoice && selectedChild && (
+          <>
             {/* Header: Midtrans Logo & Close */}
             <div className="bg-slate-50 px-6 py-5 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-400 block mb-0.5">
                   GATEWAY PEMBAYARAN ONLINE
                 </span>
-                <h3 className="font-extrabold text-indigo-600 text-base flex items-center gap-1">
+                <h2 id="parent-snap-modal-title" className="font-extrabold text-indigo-600 text-base flex items-center gap-1">
                   SIKUAT <span className="text-slate-500 font-medium text-[11px] bg-slate-200/60 px-1.5 py-0.5 rounded ml-1">Pembayaran Resmi</span>
-                </h3>
+                </h2>
               </div>
               <button
+                type="button"
                 onClick={() => setSnapOpen(false)}
+                aria-label="Tutup dialog pembayaran"
                 className="text-slate-400 hover:text-slate-700 p-1.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
                 disabled={processingPayment}
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -1320,19 +1314,11 @@ export default function DashboardPage() {
                               <span className="font-mono font-bold text-slate-800 text-sm tracking-wider">
                                 {vaNumber || pakasirData?.payment?.payment_number || "Menunggu nomor..."}
                               </span>
-                              <button
-                                onClick={() => copyToClipboard(vaNumber || pakasirData?.payment?.payment_number || "")}
+                              <CopyButton
+                                text={vaNumber || pakasirData?.payment?.payment_number || ""}
+                                ariaLabel="Salin nomor Virtual Account"
                                 className="text-indigo-650 hover:text-indigo-850 p-1 flex items-center gap-1 cursor-pointer font-bold text-xs"
-                              >
-                                {copied ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                ) : (
-                                  <>
-                                    <Copy className="w-3.5 h-3.5" />
-                                    <span>Salin</span>
-                                  </>
-                                )}
-                              </button>
+                              />
                             </div>
                             <p className="text-[9px] text-slate-500 leading-normal">
                               Gunakan nomor Virtual Account di atas untuk transfer melalui ATM, Mobile Banking, atau Internet Banking Anda.
@@ -1356,19 +1342,12 @@ export default function DashboardPage() {
                               <span className="font-mono font-bold text-slate-850 tracking-wide">
                                 {MANUAL_TRANSFER_CONFIG.accountNumber}
                               </span>
-                              <button
-                                onClick={() => copyToClipboard(MANUAL_TRANSFER_CONFIG.accountNumber)}
+                              <CopyButton
+                                text={MANUAL_TRANSFER_CONFIG.accountNumber}
+                                ariaLabel="Salin nomor rekening BSI"
                                 className="text-indigo-650 hover:text-indigo-850 p-0.5 flex items-center gap-0.5 cursor-pointer font-bold"
-                              >
-                                {copied ? (
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                ) : (
-                                  <>
-                                    <Copy className="w-3 h-3" />
-                                    <span>Salin</span>
-                                  </>
-                                )}
-                              </button>
+                                iconClassName="w-3 h-3"
+                              />
                             </div>
                           </div>
                           <div className="flex justify-between items-center text-[11px]">
@@ -1388,6 +1367,7 @@ export default function DashboardPage() {
                 <div className="px-6 py-4 bg-slate-50 border-t border-slate-100">
                   {paymentMethod === "tf_manual" ? (
                     <button
+                      type="button"
                       onClick={handleWhatsAppRedirect}
                       className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl transition-all shadow-md shadow-emerald-600/10 flex items-center justify-center gap-2 cursor-pointer"
                     >
@@ -1396,10 +1376,11 @@ export default function DashboardPage() {
                   ) : (
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 text-indigo-700 text-xs font-semibold">
-                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-ping" aria-hidden="true" />
                         <span>Menunggu verifikasi pembayaran otomatis...</span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => setSnapOpen(false)}
                         className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition-all cursor-pointer"
                       >
@@ -1410,9 +1391,9 @@ export default function DashboardPage() {
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalDialog>
     </div>
   );
 }
