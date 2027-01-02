@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  Calendar,
-  Layers,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -22,6 +20,7 @@ import {
 import { printA4FourSlotReceipt } from "@/lib/receiptPrinter";
 import { MONTHS, formatRupiah } from "@/lib/formatters";
 import PaymentMethodModal from "@/components/PaymentMethodModal";
+import ModalDialog from "@/components/ModalDialog";
 
 interface Invoice {
   id: number;
@@ -407,15 +406,21 @@ export default function InvoicesPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-emerald-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-emerald-400"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -440,11 +445,15 @@ export default function InvoicesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {/* Search bar */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Cari Siswa</label>
+            <label htmlFor="inv-filter-search" className="font-semibold text-slate-400 block">
+              Cari Siswa
+            </label>
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-650" />
+              <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-650" aria-hidden="true" />
               <input
-                type="text"
+                id="inv-filter-search"
+                type="search"
+                enterKeyHint="search"
                 placeholder="Nama / NIS..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -455,8 +464,11 @@ export default function InvoicesPage() {
 
           {/* Invoice Type selection */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Jenis Tagihan</label>
+            <label htmlFor="inv-filter-type" className="font-semibold text-slate-400 block">
+              Jenis Tagihan
+            </label>
             <select
+              id="inv-filter-type"
               value={invoiceType}
               onChange={(e) => setInvoiceType(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -475,8 +487,11 @@ export default function InvoicesPage() {
           {/* Unit selection */}
           {!isUnitAdmin && (
             <div className="space-y-1.5">
-              <label className="font-semibold text-slate-400 block">Unit Sekolah</label>
+              <label htmlFor="inv-filter-unit" className="font-semibold text-slate-400 block">
+                Unit Sekolah
+              </label>
               <select
+                id="inv-filter-unit"
                 value={schoolUnitId}
                 onChange={(e) => setSchoolUnitId(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -493,8 +508,11 @@ export default function InvoicesPage() {
 
           {/* Month Selection */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Bulan</label>
+            <label htmlFor="inv-filter-month" className="font-semibold text-slate-400 block">
+              Bulan
+            </label>
             <select
+              id="inv-filter-month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -510,9 +528,13 @@ export default function InvoicesPage() {
 
           {/* Year field */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Tahun Kalender</label>
+            <label htmlFor="inv-filter-year" className="font-semibold text-slate-400 block">
+              Tahun Kalender
+            </label>
             <input
+              id="inv-filter-year"
               type="number"
+              inputMode="numeric"
               min="2000"
               max="9999"
               value={year}
@@ -523,8 +545,11 @@ export default function InvoicesPage() {
 
           {/* Status Selection */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Status Bayar</label>
+            <label htmlFor="inv-filter-status" className="font-semibold text-slate-400 block">
+              Status Bayar
+            </label>
             <select
+              id="inv-filter-status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -569,9 +594,14 @@ export default function InvoicesPage() {
 
       {/* Invoice List Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="invoices-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
               Memuat data tagihan...
             </div>
           ) : invoices.length === 0 ? (
@@ -580,16 +610,19 @@ export default function InvoicesPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="invoices-table-caption" className="visually-hidden">
+                Daftar tagihan dan invoice siswa
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">Siswa / NIS</th>
-                  <th className="px-6 py-4">Kelas & Unit</th>
-                  <th className="px-6 py-4">Jenis Tagihan</th>
-                  <th className="px-6 py-4">Periode</th>
-                  <th className="px-6 py-4 text-right">Nominal Tagihan</th>
-                  <th className="px-6 py-4 text-center">Bayar Via</th>
-                  <th className="px-6 py-4 text-center">Status</th>
-                  <th className="px-6 py-4 text-center">Aksi Administrasi</th>
+                  <th scope="col" className="px-6 py-4">Siswa / NIS</th>
+                  <th scope="col" className="px-6 py-4">Kelas & Unit</th>
+                  <th scope="col" className="px-6 py-4">Jenis Tagihan</th>
+                  <th scope="col" className="px-6 py-4">Periode</th>
+                  <th scope="col" className="px-6 py-4 text-right">Nominal Tagihan</th>
+                  <th scope="col" className="px-6 py-4 text-center">Bayar Via</th>
+                  <th scope="col" className="px-6 py-4 text-center">Status</th>
+                  <th scope="col" className="px-6 py-4 text-center">Aksi Administrasi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-slate-350">
@@ -715,18 +748,22 @@ export default function InvoicesPage() {
             </span>
             <div className="inline-flex gap-2">
               <button
+                type="button"
+                aria-label="Halaman sebelumnya"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
                 className="p-1.5 bg-slate-850 hover:bg-slate-800 text-slate-350 rounded-lg disabled:opacity-40 transition-colors cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
+                aria-label="Halaman berikutnya"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
                 className="p-1.5 bg-slate-850 hover:bg-slate-800 text-slate-350 rounded-lg disabled:opacity-40 transition-colors cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -734,20 +771,26 @@ export default function InvoicesPage() {
       </div>
 
       {/* Modal Selection Kwitansi A4 */}
-      {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in text-xs">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4">
-            <button
-              onClick={() => setIsPrintModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <ModalDialog
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        ariaLabelledBy="invoices-print-modal-title"
+        dialogClassName="w-full max-w-lg"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4 text-xs text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          onClick={() => setIsPrintModalOpen(false)}
+          aria-label="Tutup dialog pilih kwitansi"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
 
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Printer className="w-5 h-5 text-indigo-400" />
-              Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
-            </h2>
+        <h2 id="invoices-print-modal-title" className="text-base font-bold text-white flex items-center gap-2 pr-6">
+          <Printer className="w-5 h-5 text-indigo-400" aria-hidden="true" />
+          Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
+        </h2>
             <p className="text-xs text-slate-400">
               Centang hingga 4 tagihan/bulan milik <b>{modalStudentName}</b> yang ingin dicetak bersama dalam 1 lembar kertas A4:
             </p>
@@ -823,13 +866,11 @@ export default function InvoicesPage() {
                   }}
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-md transition-all text-xs cursor-pointer flex items-center gap-1.5"
                 >
-                  <Printer className="w-4 h-4" /> Cetak Lembar A4 ({modalSelectedKeys.length})
+                  <Printer className="w-4 h-4" aria-hidden="true" /> Cetak Lembar A4 ({modalSelectedKeys.length})
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
 
       <PaymentMethodModal
         isOpen={Boolean(payModalInvoice)}

@@ -1,7 +1,24 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("color-scheme") || localStorage.getItem("theme");
+          var scheme = stored === "light" || stored === "dark" ? stored : "light dark";
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.content = scheme;
+          var isDark =
+            scheme === "dark" ||
+            (scheme === "light dark" &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", isDark);
+        } catch (_e) {}
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/logo-sikuat.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SIKUAT - Sistem Informasi Keuangan Al Uswah Terpadu</title>

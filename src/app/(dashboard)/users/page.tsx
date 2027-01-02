@@ -6,7 +6,6 @@ import {
   Plus,
   Edit2,
   Trash2,
-  Users,
   Search,
   AlertCircle,
   X,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import RouteGuard from "@/components/RouteGuard";
 import ResetPasswordModal from "@/components/ResetPasswordModal";
+import ModalDialog from "@/components/ModalDialog";
 
 interface UserItem {
   id: number;
@@ -271,63 +271,84 @@ export default function UsersPage() {
 
         {/* Alerts */}
         {successMsg && (
-          <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400 animate-fade-in">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div
+            role="status"
+            className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400 animate-fade-in"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {error && (
-          <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Filters and search area */}
-        <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
-          {/* Search Bar Form */}
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
-            <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
-            <input
-              type="text"
-              placeholder="Cari akun berdasarkan nama, no hp, atau email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
-            >
-              Cari
-            </button>
-          </form>
+        <search className="block bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl backdrop-blur-md">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            {/* Search Bar Form */}
+            <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
+              <label htmlFor="users-search-input" className="visually-hidden">
+                Cari akun pengguna
+              </label>
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" aria-hidden="true" />
+              <input
+                id="users-search-input"
+                type="search"
+                enterKeyHint="search"
+                placeholder="Cari akun berdasarkan nama, no hp, atau email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
+              />
+              <button
+                type="submit"
+                className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
+              >
+                Cari
+              </button>
+            </form>
 
-          {/* Role Filter */}
-          <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] font-medium text-slate-400">Filter Peran:</span>
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
-            >
-              <option value="all">Semua Peran</option>
-              {ROLES.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
+            {/* Role Filter */}
+            <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
+              <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <label htmlFor="users-role-filter" className="text-[11px] font-medium text-slate-400">
+                Filter Peran:
+              </label>
+              <select
+                id="users-role-filter"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                <option value="all">Semua Peran</option>
+                {ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
+        </search>
 
         {/* Users Table */}
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="users-table-caption"
+            className="overflow-x-auto"
+          >
             {loading ? (
-              <div className="p-12 text-center text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
                 Memuat data pengguna...
               </div>
             ) : users.length === 0 ? (
@@ -336,14 +357,17 @@ export default function UsersPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="users-table-caption" className="visually-hidden">
+                  Daftar akun pengguna SIKUAT
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Nama Lengkap</th>
-                    <th className="px-6 py-4">No. HP (ID Login)</th>
-                    <th className="px-6 py-4">Alamat Email</th>
-                    <th className="px-6 py-4">Peran (Role)</th>
-                    <th className="px-6 py-4">Unit Otoritas / Kelas</th>
-                    <th className="px-6 py-4 text-right">Aksi</th>
+                    <th scope="col" className="px-6 py-4">Nama Lengkap</th>
+                    <th scope="col" className="px-6 py-4">No. HP (ID Login)</th>
+                    <th scope="col" className="px-6 py-4">Alamat Email</th>
+                    <th scope="col" className="px-6 py-4">Peran (Role)</th>
+                    <th scope="col" className="px-6 py-4">Unit Otoritas / Kelas</th>
+                    <th scope="col" className="px-6 py-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-slate-350">
@@ -395,28 +419,34 @@ export default function UsersPage() {
                       <td className="px-6 py-4 text-right">
                         <div className="inline-flex gap-2">
                           <button
+                            type="button"
                             onClick={() => openEditModal(item)}
                             className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            aria-label={`Edit profil akun ${item.name}`}
                             title="Edit Profil Akun"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           {item.id !== currentUser?.id && (
                             <button
+                              type="button"
                               onClick={() => setResetTargetUser(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/30 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              aria-label={`Reset kata sandi ${item.name}`}
                               title="Reset Password (Wajib Ganti Saat Login)"
                             >
-                              <KeyRound className="w-3.5 h-3.5" />
+                              <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                           {item.id !== currentUser?.id && (
                             <button
+                              type="button"
                               onClick={() => handleDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                              aria-label={`Hapus akun ${item.name}`}
                               title="Hapus Akun"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -430,27 +460,41 @@ export default function UsersPage() {
         </div>
 
         {/* Create/Edit Modal Dialog */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-            <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <ModalDialog
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          dismissible={!isSubmitting}
+          ariaLabelledBy="user-modal-title"
+          dialogClassName="w-full max-w-md"
+          panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90dvh] overflow-y-auto text-xs text-slate-100 animate-scale-up"
+        >
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={() => setIsModalOpen(false)}
+            aria-label="Tutup dialog akun pengguna"
+            className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
 
-              <h2 className="text-base font-bold text-white mb-6">
-                {modalMode === "create" ? "Tambah Akun Pengguna Baru" : "Edit Profil Akun"}
-              </h2>
+          <h2 id="user-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+            {modalMode === "create" ? "Tambah Akun Pengguna Baru" : "Edit Profil Akun"}
+          </h2>
 
               <form onSubmit={handleSave} className="space-y-4">
                 
                 {/* Full name field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Nama Lengkap</label>
+                  <label htmlFor="user-form-name" className="font-semibold text-slate-300 block">
+                    Nama Lengkap
+                  </label>
                   <input
+                    id="user-form-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
+                    required
                     placeholder="Contoh: Nur Hidayat, S.Pd"
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
@@ -460,9 +504,17 @@ export default function UsersPage() {
 
                 {/* Phone number field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Nomor Handphone (ID Login)</label>
+                  <label htmlFor="user-form-phone" className="font-semibold text-slate-300 block">
+                    Nomor Handphone (ID Login)
+                  </label>
                   <input
-                    type="text"
+                    id="user-form-phone"
+                    name="phoneNumber"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    spellCheck={false}
+                    required
                     placeholder="Contoh: 0812345678"
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
@@ -472,9 +524,15 @@ export default function UsersPage() {
 
                 {/* Email field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Email (Opsional)</label>
+                  <label htmlFor="user-form-email" className="font-semibold text-slate-300 block">
+                    Email (Opsional)
+                  </label>
                   <input
+                    id="user-form-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
+                    spellCheck={false}
                     placeholder="nama@sekolah.sch.id"
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
@@ -484,12 +542,16 @@ export default function UsersPage() {
 
                 {/* Password field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-355 flex items-center gap-1">
-                    <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                  <label htmlFor="user-form-password" className="font-semibold text-slate-355 flex items-center gap-1">
+                    <KeyRound className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                     {modalMode === "create" ? "Kata Sandi Akun" : "Ganti Kata Sandi (Kosongkan jika tidak diubah)"}
                   </label>
                   <input
+                    id="user-form-password"
+                    name="password"
                     type="password"
+                    autoComplete="new-password"
+                    required={modalMode === "create"}
                     placeholder={modalMode === "create" ? "••••••••" : "Isi hanya jika ingin mereset password"}
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
@@ -499,8 +561,12 @@ export default function UsersPage() {
 
                 {/* Role field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Hak Akses / Peran (Role)</label>
+                  <label htmlFor="user-form-role" className="font-semibold text-slate-300 block">
+                    Hak Akses / Peran (Role)
+                  </label>
                   <select
+                    id="user-form-role"
+                    name="role"
                     value={formRole}
                     onChange={(e) => {
                       const selected = e.target.value as any;
@@ -522,8 +588,12 @@ export default function UsersPage() {
                 {/* Conditional school unit field */}
                 {(formRole === "WALI_KELAS" || formRole === "UNIT_ADMIN") && (
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Pilih Unit Otoritas</label>
+                    <label htmlFor="user-form-unit" className="font-semibold text-slate-300 block">
+                      Pilih Unit Otoritas
+                    </label>
                     <select
+                      id="user-form-unit"
+                      name="schoolUnitId"
                       value={formUnitId}
                       onChange={(e) => setFormUnitId(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
@@ -541,9 +611,14 @@ export default function UsersPage() {
                 {/* Conditional class field for WALI_KELAS */}
                 {formRole === "WALI_KELAS" && (
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Nama Kelas Bimbingan</label>
+                    <label htmlFor="user-form-class" className="font-semibold text-slate-300 block">
+                      Nama Kelas Bimbingan
+                    </label>
                     <input
+                      id="user-form-class"
+                      name="className"
                       type="text"
+                      required
                       placeholder="Contoh: 6A, RA-A, dll."
                       value={formClass}
                       onChange={(e) => setFormClass(e.target.value)}
@@ -575,9 +650,7 @@ export default function UsersPage() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+        </ModalDialog>
 
         <ResetPasswordModal
           user={resetTargetUser}

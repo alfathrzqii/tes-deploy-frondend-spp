@@ -49,13 +49,13 @@ function LoginForm() {
     try {
       await login(phoneNumber.trim(), password);
       // Success will trigger redirect via useEffect
-    } catch (err) {
+    } catch {
       // Error handled by store
     }
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-slate-950 overflow-hidden px-4">
+    <main className="relative min-h-screen flex items-center justify-center bg-slate-950 overflow-hidden px-4">
       {/* Theme Toggle Button */}
       <div className="absolute top-4 right-4 z-20">
         <ThemeToggle />
@@ -73,6 +73,8 @@ function LoginForm() {
           <img
             src="/logo-sikuat.png"
             alt="SIKUAT Logo"
+            width={80}
+            height={80}
             className="w-20 h-20 mx-auto object-contain mb-3 drop-shadow-md"
           />
           <h1 className="text-3xl font-extrabold tracking-tight text-white">
@@ -92,8 +94,11 @@ function LoginForm() {
 
         {/* Errors Display */}
         {(error || validationError) && (
-          <div className="mb-6 flex items-start gap-3 bg-red-950/45 border border-red-500/35 p-3 rounded-lg text-xs text-red-400">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div
+            role="alert"
+            className="mb-6 flex items-start gap-3 bg-red-950/45 border border-red-500/35 p-3 rounded-lg text-xs text-red-400"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{validationError || error}</span>
           </div>
         )}
@@ -102,13 +107,20 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Identifier (Email or Phone) field */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300 block">
+            <label htmlFor="login-identifier" className="text-xs font-semibold text-slate-300 block">
               Email / Nomor Handphone (HP)
             </label>
             <div className="relative">
-              <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-500" />
+              <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-500" aria-hidden="true" />
               <input
+                id="login-identifier"
+                name="username"
                 type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="next"
+                required
                 placeholder="Contoh: 081234567890 atau admin@sekolah.sch.id"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
@@ -120,13 +132,18 @@ function LoginForm() {
 
           {/* Password field */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300 block">
+            <label htmlFor="login-password" className="text-xs font-semibold text-slate-300 block">
               Kata Sandi
             </label>
             <div className="relative">
-              <KeyRound className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
+              <KeyRound className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" aria-hidden="true" />
               <input
+                id="login-password"
+                name="password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                enterKeyHint="done"
+                required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -136,10 +153,16 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3.5 text-slate-500 hover:text-white transition-colors"
+                aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                aria-pressed={showPassword}
+                className="absolute right-2 top-2 p-1.5 rounded-md text-slate-500 hover:text-white transition-colors cursor-pointer"
                 disabled={loading}
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-4 h-4" aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>
@@ -182,15 +205,20 @@ function LoginForm() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-slate-100">
-        <div className="w-12 h-12 rounded-full border-t-2 border-r-2 border-indigo-500 animate-spin"></div>
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-slate-100"
+      >
+        <div className="w-12 h-12 rounded-full border-t-2 border-r-2 border-indigo-500 animate-spin" aria-hidden="true"></div>
+        <span className="visually-hidden">Memuat halaman login...</span>
       </div>
     }>
       <LoginForm />

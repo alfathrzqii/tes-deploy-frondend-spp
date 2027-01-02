@@ -1,6 +1,8 @@
+import type React from "react";
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
+import ModalDialog from "@/components/ModalDialog";
 import {
   Plus,
   Edit2,
@@ -623,103 +625,164 @@ export default function SppTariffsPage() {
         )}
       </div>
 
-      {/* Tabs System */}
-      <div className="flex border-b border-slate-800/80 gap-6">
+      {/* Tabs System (WAI-ARIA tablist with keyboard navigation) */}
+      <div
+        role="tablist"
+        aria-label="Kategori tarif sekolah"
+        onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => {
+          const order: Array<"spp" | "extra" | "sd-extra" | "fullday"> = [
+            "spp",
+            "extra",
+            "sd-extra",
+            "fullday",
+          ];
+          const currentIdx = order.indexOf(activeTab);
+          let nextIdx = currentIdx;
+          if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % order.length;
+          else if (e.key === "ArrowLeft") nextIdx = (currentIdx - 1 + order.length) % order.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = order.length - 1;
+          else return;
+
+          e.preventDefault();
+          const nextTab = order[nextIdx];
+          setActiveTab(nextTab);
+          setError(null);
+          setSuccessMsg(null);
+          document.getElementById(`tariffs-tab-${nextTab}`)?.focus();
+        }}
+        className="flex border-b border-slate-800/80 gap-2 overflow-x-auto whitespace-nowrap"
+      >
         <button
+          id="tariffs-tab-spp"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "spp"}
+          tabIndex={activeTab === "spp" ? 0 : -1}
           onClick={() => {
             setActiveTab("spp");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "spp"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
-          <Settings className="w-3.5 h-3.5" />
+          <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           Tarif Utama (SPP & Uang Gedung)
           {activeTab === "spp" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
         <button
+          id="tariffs-tab-extra"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "extra"}
+          tabIndex={activeTab === "extra" ? 0 : -1}
           onClick={() => {
             setActiveTab("extra");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "extra"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
-          <Layers className="w-3.5 h-3.5" />
+          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
           Tarif Ekstra & Peralatan (KB & RA)
           {activeTab === "extra" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
         <button
+          id="tariffs-tab-sd-extra"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "sd-extra"}
+          tabIndex={activeTab === "sd-extra" ? 0 : -1}
           onClick={() => {
             setActiveTab("sd-extra");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "sd-extra"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           Eskul SD (Opsional)
           {activeTab === "sd-extra" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
         <button
+          id="tariffs-tab-fullday"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "fullday"}
+          tabIndex={activeTab === "fullday" ? 0 : -1}
           onClick={() => {
             setActiveTab("fullday");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "fullday"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
-          <DollarSign className="w-3.5 h-3.5" />
+          <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
           Fullday (KB & RA)
           {activeTab === "fullday" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
       </div>
 
       {/* Feedback Alerts */}
       {successMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {/* TAB 1: Main SPP Tariffs */}
       {activeTab === "spp" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-spp"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="spp-tariffs-table-caption"
+            className="overflow-x-auto"
+          >
             {loading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data tarif dasar SPP...
               </div>
             ) : tariffs.length === 0 ? (
@@ -728,15 +791,18 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="spp-tariffs-table-caption" className="visually-hidden">
+                  Daftar konfigurasi tarif dasar SPP dan uang gedung
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Unit Sekolah</th>
-                    <th className="px-6 py-4">Tahun Angkatan</th>
-                    <th className="px-6 py-4">Tarif Bulanan SPP</th>
-                    <th className="px-6 py-4">Uang Pengembangan</th>
-                    <th className="px-6 py-4">Uang Daftar Ulang</th>
-                    <th className="px-6 py-4">Biaya Seragam</th>
-                    {isSuperAdmin && <th className="px-6 py-4 text-right">Aksi</th>}
+                    <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                    <th scope="col" className="px-6 py-4">Tahun Angkatan</th>
+                    <th scope="col" className="px-6 py-4">Tarif Bulanan SPP</th>
+                    <th scope="col" className="px-6 py-4">Uang Pengembangan</th>
+                    <th scope="col" className="px-6 py-4">Uang Daftar Ulang</th>
+                    <th scope="col" className="px-6 py-4">Biaya Seragam</th>
+                    {isSuperAdmin && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -769,18 +835,22 @@ export default function SppTariffsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openEditModal(tariff)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Tarif"
+                              aria-label={`Edit tarif SPP ${getUnitName(tariff.schoolUnitId)} angkatan ${tariff.enrollmentYear}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDelete(tariff.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Tarif"
+                              aria-label={`Hapus tarif SPP ${getUnitName(tariff.schoolUnitId)} angkatan ${tariff.enrollmentYear}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -796,10 +866,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 2: Extra & Equipment Tariffs */}
       {activeTab === "extra" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-extra"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="extra-tariffs-table-caption"
+            className="overflow-x-auto"
+          >
             {extraLoading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data tarif tambahan...
               </div>
             ) : extraTariffs.length === 0 ? (
@@ -808,22 +887,25 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse text-slate-300">
+                <caption id="extra-tariffs-table-caption" className="visually-hidden">
+                  Daftar konfigurasi tarif ekstra dan peralatan KB serta RA
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800 bg-slate-950/40 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="px-4 py-4" rowSpan={2}>Unit Sekolah</th>
-                    <th className="px-4 py-4" rowSpan={2}>Tahun Angkatan</th>
-                    <th className="px-4 py-4" rowSpan={2}>Tingkatan</th>
-                    <th className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Uang Peralatan (IDR)</th>
-                    <th className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Ekstrakurikuler (IDR)</th>
-                    {isSuperAdmin && <th className="px-4 py-4 text-right" rowSpan={2}>Aksi</th>}
+                    <th scope="col" className="px-4 py-4" rowSpan={2}>Unit Sekolah</th>
+                    <th scope="col" className="px-4 py-4" rowSpan={2}>Tahun Angkatan</th>
+                    <th scope="col" className="px-4 py-4" rowSpan={2}>Tingkatan</th>
+                    <th scope="colgroup" className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Uang Peralatan (IDR)</th>
+                    <th scope="colgroup" className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Ekstrakurikuler (IDR)</th>
+                    {isSuperAdmin && <th scope="col" className="px-4 py-4 text-right" rowSpan={2}>Aksi</th>}
                   </tr>
                   <tr className="border-b border-slate-800 bg-slate-950/40 text-[9px] font-bold text-slate-400 uppercase tracking-wider text-center">
-                    <th className="px-2 py-2 border-r border-slate-800/40">Baru</th>
-                    <th className="px-2 py-2 border-r border-slate-800/40">Naik</th>
-                    <th className="px-2 py-2">Tinggal</th>
-                    <th className="px-2 py-2 border-l border-r border-slate-800/40">Baru</th>
-                    <th className="px-2 py-2 border-r border-slate-800/40">Naik</th>
-                    <th className="px-2 py-2">Tinggal</th>
+                    <th scope="col" className="px-2 py-2 border-r border-slate-800/40">Baru</th>
+                    <th scope="col" className="px-2 py-2 border-r border-slate-800/40">Naik</th>
+                    <th scope="col" className="px-2 py-2">Tinggal</th>
+                    <th scope="col" className="px-2 py-2 border-l border-r border-slate-800/40">Baru</th>
+                    <th scope="col" className="px-2 py-2 border-r border-slate-800/40">Naik</th>
+                    <th scope="col" className="px-2 py-2">Tinggal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -870,18 +952,22 @@ export default function SppTariffsPage() {
                         <td className="px-4 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openExtraEditModal(t)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Tarif"
+                              aria-label={`Edit tarif ekstra ${getUnitName(t.schoolUnitId)} angkatan ${t.enrollmentYear} tingkat ${t.level}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleExtraDelete(t.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Tarif"
+                              aria-label={`Hapus tarif ekstra ${getUnitName(t.schoolUnitId)} angkatan ${t.enrollmentYear} tingkat ${t.level}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -897,10 +983,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 3: SD Extracurriculars */}
       {activeTab === "sd-extra" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-sd-extra"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="sd-extra-table-caption"
+            className="overflow-x-auto"
+          >
             {sdLoading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data ekskul SD...
               </div>
             ) : sdExtras.length === 0 ? (
@@ -909,11 +1004,14 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="sd-extra-table-caption" className="visually-hidden">
+                  Daftar biaya ekstrakurikuler SD opsional
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Nama Kegiatan Ekstrakurikuler</th>
-                    <th className="px-6 py-4">Biaya Kegiatan (IDR)</th>
-                    {isSuperAdmin && <th className="px-6 py-4 text-right">Aksi</th>}
+                    <th scope="col" className="px-6 py-4">Nama Kegiatan Ekstrakurikuler</th>
+                    <th scope="col" className="px-6 py-4">Biaya Kegiatan (IDR)</th>
+                    {isSuperAdmin && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -933,18 +1031,22 @@ export default function SppTariffsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openSdEditModal(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Ekskul"
+                              aria-label={`Edit ekskul SD ${item.name}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleSdDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Ekskul"
+                              aria-label={`Hapus ekskul SD ${item.name}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -960,10 +1062,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 4: Fullday Tariffs (KB & RA) */}
       {activeTab === "fullday" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-fullday"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="fullday-tariffs-table-caption"
+            className="overflow-x-auto"
+          >
             {fulldayLoading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data tarif Fullday...
               </div>
             ) : fulldayTariffs.length === 0 ? (
@@ -972,12 +1083,15 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="fullday-tariffs-table-caption" className="visually-hidden">
+                  Daftar konfigurasi tarif Fullday KB dan RA
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Unit Sekolah</th>
-                    <th className="px-6 py-4">Tahun Angkatan</th>
-                    <th className="px-6 py-4">Biaya Fullday Bulanan (IDR)</th>
-                    {isSuperAdmin && <th className="px-6 py-4 text-right">Aksi</th>}
+                    <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                    <th scope="col" className="px-6 py-4">Tahun Angkatan</th>
+                    <th scope="col" className="px-6 py-4">Biaya Fullday Bulanan (IDR)</th>
+                    {isSuperAdmin && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -1001,18 +1115,22 @@ export default function SppTariffsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openFulldayEditModal(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Tarif"
+                              aria-label={`Edit tarif Fullday ${getUnitName(item.schoolUnitId)} angkatan ${item.enrollmentYear}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleFulldayDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Tarif"
+                              aria-label={`Hapus tarif Fullday ${getUnitName(item.schoolUnitId)} angkatan ${item.enrollmentYear}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -1027,460 +1145,580 @@ export default function SppTariffsPage() {
       )}
 
       {/* Main SPP Tariff CRUD Dialog */}
-      {isModalOpen && canManage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <ModalDialog
+        isOpen={isModalOpen && canManage}
+        onClose={() => setIsModalOpen(false)}
+        dismissible={!isSubmitting}
+        ariaLabelledBy="spp-tariff-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setIsModalOpen(false)}
+          aria-label="Tutup dialog tarif SPP"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
 
-            <h2 className="text-base font-bold text-white mb-6">
-              {modalMode === "create" ? "Konfigurasi Tarif SPP Baru" : "Edit Nominal Tarif SPP"}
-            </h2>
+        <h2 id="spp-tariff-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+          {modalMode === "create" ? "Konfigurasi Tarif SPP Baru" : "Edit Nominal Tarif SPP"}
+        </h2>
 
-            <form onSubmit={handleSave} className="space-y-4 text-xs">
-              {/* Unit field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Unit Sekolah</label>
-                {modalMode === "create" ? (
-                  <select
-                    value={formUnitId}
-                    onChange={(e) => setFormUnitId(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                  >
-                    {SCHOOL_UNITS.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                    {getUnitName(formUnitId)}
-                  </div>
-                )}
+        <form onSubmit={handleSave} className="space-y-4 text-xs">
+          {/* Unit field */}
+          <div className="space-y-1.5">
+            <label htmlFor="spp-form-unit" className="font-semibold text-slate-300 block">
+              Unit Sekolah
+            </label>
+            {modalMode === "create" ? (
+              <select
+                id="spp-form-unit"
+                name="schoolUnitId"
+                value={formUnitId}
+                onChange={(e) => setFormUnitId(Number(e.target.value))}
+                className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                {SCHOOL_UNITS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                {getUnitName(formUnitId)}
               </div>
-
-              {/* Enrollment Year field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tahun Angkatan</label>
-                {modalMode === "create" ? (
-                  <input
-                    type="number"
-                    min="2000"
-                    max="9999"
-                    value={formYear}
-                    onChange={(e) => setFormYear(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                  />
-                ) : (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                    Angkatan {formYear}
-                  </div>
-                )}
-              </div>
-
-              {/* Amount field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tarif Bulanan SPP (IDR)</label>
-                <input
-                   type="number"
-                   placeholder="Contoh: 150000"
-                   value={formAmount}
-                   onChange={(e) => setFormAmount(e.target.value)}
-                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* Development Fee */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Uang Pengembangan (IDR)</label>
-                <input
-                  type="number"
-                  placeholder="Contoh: 1000000"
-                  value={formDevelopmentFee}
-                  onChange={(e) => setFormDevelopmentFee(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* Re-registration Fee */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Uang Daftar Ulang (IDR)</label>
-                <input
-                  type="number"
-                  placeholder="Contoh: 250000"
-                  value={formReRegistrationFee}
-                  onChange={(e) => setFormReRegistrationFee(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* Uniform Fee */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Biaya Seragam (IDR)</label>
-                <input
-                  type="number"
-                  placeholder="Contoh: 600000"
-                  value={formUniformFee}
-                  onChange={(e) => setFormUniformFee(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : modalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
-                </button>
-              </div>
-            </form>
+            )}
           </div>
-        </div>
-      )}
+
+          {/* Enrollment Year field */}
+          <div className="space-y-1.5">
+            <label htmlFor="spp-form-year" className="font-semibold text-slate-300 block">
+              Tahun Angkatan
+            </label>
+            {modalMode === "create" ? (
+              <input
+                id="spp-form-year"
+                name="enrollmentYear"
+                type="number"
+                inputMode="numeric"
+                min="2000"
+                max="9999"
+                value={formYear}
+                onChange={(e) => setFormYear(Number(e.target.value))}
+                className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              />
+            ) : (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                Angkatan {formYear}
+              </div>
+            )}
+          </div>
+
+          {/* Amount field */}
+          <div className="space-y-1.5">
+            <label htmlFor="spp-form-amount" className="font-semibold text-slate-300 block">
+              Tarif Bulanan SPP (IDR)
+            </label>
+            <input
+              id="spp-form-amount"
+              name="amount"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              required
+              placeholder="Contoh: 150000"
+              value={formAmount}
+              onChange={(e) => setFormAmount(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* Development Fee */}
+          <div className="space-y-1.5">
+            <label htmlFor="spp-form-dev" className="font-semibold text-slate-300 block">
+              Uang Pengembangan (IDR)
+            </label>
+            <input
+              id="spp-form-dev"
+              name="developmentFee"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Contoh: 1000000"
+              value={formDevelopmentFee}
+              onChange={(e) => setFormDevelopmentFee(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* Re-registration Fee */}
+          <div className="space-y-1.5">
+            <label htmlFor="spp-form-rereg" className="font-semibold text-slate-300 block">
+              Uang Daftar Ulang (IDR)
+            </label>
+            <input
+              id="spp-form-rereg"
+              name="reRegistrationFee"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Contoh: 250000"
+              value={formReRegistrationFee}
+              onChange={(e) => setFormReRegistrationFee(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* Uniform Fee */}
+          <div className="space-y-1.5">
+            <label htmlFor="spp-form-uniform" className="font-semibold text-slate-300 block">
+              Biaya Seragam (IDR)
+            </label>
+            <input
+              id="spp-form-uniform"
+              name="uniformFee"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Contoh: 600000"
+              value={formUniformFee}
+              onChange={(e) => setFormUniformFee(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* Submit Buttons */}
+          <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isSubmitting ? "Menyimpan..." : modalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
 
       {/* Extra Tariff CRUD Dialog */}
-      {isExtraModalOpen && canManage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative overflow-y-auto max-h-[90vh]">
-            <button
-              onClick={() => setIsExtraModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <ModalDialog
+        isOpen={isExtraModalOpen && canManage}
+        onClose={() => setIsExtraModalOpen(false)}
+        dismissible={!isSubmitting}
+        ariaLabelledBy="extra-tariff-modal-title"
+        dialogClassName="w-full max-w-lg"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative overflow-y-auto max-h-[90dvh] text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setIsExtraModalOpen(false)}
+          aria-label="Tutup dialog tarif ekstra dan peralatan"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
 
-            <h2 className="text-base font-bold text-white mb-6">
-              {extraModalMode === "create" ? "Konfigurasi Tarif Ekstra & Peralatan Baru" : "Edit Nominal Tarif"}
-            </h2>
+        <h2 id="extra-tariff-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+          {extraModalMode === "create" ? "Konfigurasi Tarif Ekstra & Peralatan Baru" : "Edit Nominal Tarif"}
+        </h2>
 
-            <form onSubmit={handleExtraSave} className="space-y-4 text-xs">
-              {/* Unit & Year Row */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Unit Sekolah (KB / RA)</label>
-                  {extraModalMode === "create" ? (
-                    <select
-                      value={formExtraUnitId}
-                      onChange={(e) => handleExtraUnitChange(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                    >
-                      <option value={1}>KB</option>
-                      <option value={2}>RA</option>
-                    </select>
-                  ) : (
-                    <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                      {getUnitName(formExtraUnitId)}
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Tahun Angkatan</label>
-                  {extraModalMode === "create" ? (
-                    <input
-                      type="number"
-                      min="2000"
-                      max="9999"
-                      value={formExtraYear}
-                      onChange={(e) => setFormExtraYear(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  ) : (
-                    <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                      Angkatan {formExtraYear}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Level / Tingkat field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tingkatan</label>
-                {extraModalMode === "create" ? (
-                  formExtraUnitId === 1 ? (
-                    <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                      KB
-                    </div>
-                  ) : (
-                    <select
-                      value={formExtraLevel}
-                      onChange={(e) => setFormExtraLevel(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                    >
-                      <option value="A">Kelompok A</option>
-                      <option value="B">Kelompok B</option>
-                    </select>
-                  )
-                ) : (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                    {formExtraUnitId === 2 ? `Kelompok ${formExtraLevel}` : formExtraLevel}
-                  </div>
-                )}
-              </div>
-
-              {/* Murid Baru (BARU) Section */}
-              <div className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl space-y-3">
-                <h3 className="font-bold text-emerald-400 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                  Kategori: Murid Baru (BARU)
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-slate-400">Uang Peralatan (IDR)</label>
-                    <input
-                      type="number"
-                      placeholder="Contoh: 300000"
-                      value={formExtraEquipmentFeeNew}
-                      onChange={(e) => setFormExtraEquipmentFeeNew(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-slate-400">Uang Ekskul (IDR)</label>
-                    <input
-                      type="number"
-                      placeholder="Contoh: 150000"
-                      value={formExtraExtracurricularFeeNew}
-                      onChange={(e) => setFormExtraExtracurricularFeeNew(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Naik Kelas (NAIK_KELAS) Section */}
-              <div className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl space-y-3">
-                <h3 className="font-bold text-sky-400 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-                  Kategori: Naik Kelas (NAIK_KELAS)
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-slate-400">Uang Peralatan (IDR)</label>
-                    <input
-                      type="number"
-                      placeholder="Contoh: 150000"
-                      value={formExtraEquipmentFeePromotion}
-                      onChange={(e) => setFormExtraEquipmentFeePromotion(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-slate-400">Uang Ekskul (IDR)</label>
-                    <input
-                      type="number"
-                      placeholder="Contoh: 150000"
-                      value={formExtraExtracurricularFeePromotion}
-                      onChange={(e) => setFormExtraExtracurricularFeePromotion(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Tinggal Kelas (TINGGAL_KELAS) Section */}
-              <div className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl space-y-3">
-                <h3 className="font-bold text-rose-400 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
-                  Kategori: Tinggal Kelas (TINGGAL_KELAS)
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-slate-400">Uang Peralatan (IDR)</label>
-                    <input
-                      type="number"
-                      placeholder="Contoh: 150000"
-                      value={formExtraEquipmentFeeRepeat}
-                      onChange={(e) => setFormExtraEquipmentFeeRepeat(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-slate-400">Uang Ekskul (IDR)</label>
-                    <input
-                      type="number"
-                      placeholder="Contoh: 150000"
-                      value={formExtraExtracurricularFeeRepeat}
-                      onChange={(e) => setFormExtraExtracurricularFeeRepeat(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setIsExtraModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : extraModalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* SD Extracurricular CRUD Dialog */}
-      {isSdModalOpen && canManage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative">
-            <button
-              onClick={() => setIsSdModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <h2 className="text-base font-bold text-white mb-6">
-              {sdModalMode === "create" ? "Tambah Kegiatan Ekskul SD Baru" : "Edit Ekskul SD"}
-            </h2>
-
-            <form onSubmit={handleSdSave} className="space-y-4 text-xs">
-              {/* Name field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Nama Kegiatan Ekskul</label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Panahan, Pramuka, Taekwondo"
-                  value={formSdName}
-                  onChange={(e) => setFormSdName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                  required
-                />
-              </div>
-
-              {/* Fee field */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Biaya Ekskul per Bulan (IDR)</label>
-                <input
-                  type="number"
-                  placeholder="Contoh: 100000"
-                  value={formSdFee}
-                  onChange={(e) => setFormSdFee(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
-                  required
-                />
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setIsSdModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : sdModalMode === "create" ? "Tambah Ekskul" : "Simpan Perubahan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Fullday Tariff CRUD Dialog */}
-      {isFulldayModalOpen && canManage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative">
-            <button
-              onClick={() => setIsFulldayModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <h2 className="text-base font-bold text-white mb-6">
-              {fulldayModalMode === "create" ? "Tambah Tarif Fullday (KB & RA)" : "Edit Tarif Fullday"}
-            </h2>
-
-            <form onSubmit={handleFulldaySave} className="space-y-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Unit Sekolah</label>
+        <form onSubmit={handleExtraSave} className="space-y-4 text-xs">
+          {/* Unit & Year Row */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label htmlFor="extra-form-unit" className="font-semibold text-slate-300 block">
+                Unit Sekolah (KB / RA)
+              </label>
+              {extraModalMode === "create" ? (
                 <select
-                  value={formFulldayUnitId}
-                  onChange={(e) => setFormFulldayUnitId(Number(e.target.value))}
+                  id="extra-form-unit"
+                  value={formExtraUnitId}
+                  onChange={(e) => handleExtraUnitChange(Number(e.target.value))}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 >
                   <option value={1}>KB</option>
                   <option value={2}>RA</option>
                 </select>
-              </div>
+              ) : (
+                <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                  {getUnitName(formExtraUnitId)}
+                </div>
+              )}
+            </div>
 
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Tahun Angkatan</label>
+            <div className="space-y-1.5">
+              <label htmlFor="extra-form-year" className="font-semibold text-slate-300 block">
+                Tahun Angkatan
+              </label>
+              {extraModalMode === "create" ? (
                 <input
+                  id="extra-form-year"
                   type="number"
+                  inputMode="numeric"
                   min="2000"
                   max="9999"
-                  value={formFulldayYear}
-                  onChange={(e) => setFormFulldayYear(Number(e.target.value))}
+                  value={formExtraYear}
+                  onChange={(e) => setFormExtraYear(Number(e.target.value))}
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Biaya Fullday Bulanan (IDR)</label>
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Contoh: 250000"
-                  value={formFulldayFee}
-                  onChange={(e) => setFormFulldayFee(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800/80">
-                <button
-                  type="button"
-                  onClick={() => setIsFulldayModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-lg transition-colors cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : "Simpan"}
-                </button>
-              </div>
-            </form>
+              ) : (
+                <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                  Angkatan {formExtraYear}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+
+          {/* Level / Tingkat field */}
+          <div className="space-y-1.5">
+            <label htmlFor="extra-form-level" className="font-semibold text-slate-300 block">
+              Tingkatan
+            </label>
+            {extraModalMode === "create" ? (
+              formExtraUnitId === 1 ? (
+                <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                  KB
+                </div>
+              ) : (
+                <select
+                  id="extra-form-level"
+                  value={formExtraLevel}
+                  onChange={(e) => setFormExtraLevel(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+                >
+                  <option value="A">Kelompok A</option>
+                  <option value="B">Kelompok B</option>
+                </select>
+              )
+            ) : (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                {formExtraUnitId === 2 ? `Kelompok ${formExtraLevel}` : formExtraLevel}
+              </div>
+            )}
+          </div>
+
+          {/* Murid Baru (BARU) Section */}
+          <fieldset className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl space-y-3">
+            <legend className="font-bold text-emerald-400 flex items-center gap-1.5 px-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
+              Kategori: Murid Baru (BARU)
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="extra-equip-new" className="text-slate-400 block">
+                  Uang Peralatan (IDR)
+                </label>
+                <input
+                  id="extra-equip-new"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 300000"
+                  value={formExtraEquipmentFeeNew}
+                  onChange={(e) => setFormExtraEquipmentFeeNew(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="extra-ekskul-new" className="text-slate-400 block">
+                  Uang Ekskul (IDR)
+                </label>
+                <input
+                  id="extra-ekskul-new"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 150000"
+                  value={formExtraExtracurricularFeeNew}
+                  onChange={(e) => setFormExtraExtracurricularFeeNew(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          {/* Naik Kelas (NAIK_KELAS) Section */}
+          <fieldset className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl space-y-3">
+            <legend className="font-bold text-sky-400 flex items-center gap-1.5 px-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" aria-hidden="true"></span>
+              Kategori: Naik Kelas (NAIK_KELAS)
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="extra-equip-promo" className="text-slate-400 block">
+                  Uang Peralatan (IDR)
+                </label>
+                <input
+                  id="extra-equip-promo"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 150000"
+                  value={formExtraEquipmentFeePromotion}
+                  onChange={(e) => setFormExtraEquipmentFeePromotion(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="extra-ekskul-promo" className="text-slate-400 block">
+                  Uang Ekskul (IDR)
+                </label>
+                <input
+                  id="extra-ekskul-promo"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 150000"
+                  value={formExtraExtracurricularFeePromotion}
+                  onChange={(e) => setFormExtraExtracurricularFeePromotion(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          {/* Tinggal Kelas (TINGGAL_KELAS) Section */}
+          <fieldset className="bg-slate-950/60 p-4 border border-slate-850 rounded-xl space-y-3">
+            <legend className="font-bold text-rose-400 flex items-center gap-1.5 px-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" aria-hidden="true"></span>
+              Kategori: Tinggal Kelas (TINGGAL_KELAS)
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="extra-equip-repeat" className="text-slate-400 block">
+                  Uang Peralatan (IDR)
+                </label>
+                <input
+                  id="extra-equip-repeat"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 150000"
+                  value={formExtraEquipmentFeeRepeat}
+                  onChange={(e) => setFormExtraEquipmentFeeRepeat(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="extra-ekskul-repeat" className="text-slate-400 block">
+                  Uang Ekskul (IDR)
+                </label>
+                <input
+                  id="extra-ekskul-repeat"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="Contoh: 150000"
+                  value={formExtraExtracurricularFeeRepeat}
+                  onChange={(e) => setFormExtraExtracurricularFeeRepeat(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          {/* Submit Buttons */}
+          <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
+            <button
+              type="button"
+              onClick={() => setIsExtraModalOpen(false)}
+              className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isSubmitting ? "Menyimpan..." : extraModalMode === "create" ? "Tambah Tarif" : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* SD Extracurricular CRUD Dialog */}
+      <ModalDialog
+        isOpen={isSdModalOpen && canManage}
+        onClose={() => setIsSdModalOpen(false)}
+        dismissible={!isSubmitting}
+        ariaLabelledBy="sd-extra-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setIsSdModalOpen(false)}
+          aria-label="Tutup dialog ekskul SD"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <h2 id="sd-extra-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+          {sdModalMode === "create" ? "Tambah Kegiatan Ekskul SD Baru" : "Edit Ekskul SD"}
+        </h2>
+
+        <form onSubmit={handleSdSave} className="space-y-4 text-xs">
+          {/* Name field */}
+          <div className="space-y-1.5">
+            <label htmlFor="sd-extra-name" className="font-semibold text-slate-300 block">
+              Nama Kegiatan Ekskul
+            </label>
+            <input
+              id="sd-extra-name"
+              name="name"
+              type="text"
+              placeholder="Contoh: Panahan, Pramuka, Taekwondo"
+              value={formSdName}
+              onChange={(e) => setFormSdName(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+              required
+            />
+          </div>
+
+          {/* Fee field */}
+          <div className="space-y-1.5">
+            <label htmlFor="sd-extra-fee" className="font-semibold text-slate-300 block">
+              Biaya Ekskul per Bulan (IDR)
+            </label>
+            <input
+              id="sd-extra-fee"
+              name="fee"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Contoh: 100000"
+              value={formSdFee}
+              onChange={(e) => setFormSdFee(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors"
+              required
+            />
+          </div>
+
+          {/* Submit Buttons */}
+          <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
+            <button
+              type="button"
+              onClick={() => setIsSdModalOpen(false)}
+              className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isSubmitting ? "Menyimpan..." : sdModalMode === "create" ? "Tambah Ekskul" : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Fullday Tariff CRUD Dialog */}
+      <ModalDialog
+        isOpen={isFulldayModalOpen && canManage}
+        onClose={() => setIsFulldayModalOpen(false)}
+        dismissible={!isSubmitting}
+        ariaLabelledBy="fullday-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setIsFulldayModalOpen(false)}
+          aria-label="Tutup dialog tarif Fullday"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <h2 id="fullday-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+          {fulldayModalMode === "create" ? "Tambah Tarif Fullday (KB & RA)" : "Edit Tarif Fullday"}
+        </h2>
+
+        <form onSubmit={handleFulldaySave} className="space-y-4 text-xs">
+          <div className="space-y-1.5">
+            <label htmlFor="fullday-form-unit" className="font-semibold text-slate-300 block">
+              Unit Sekolah
+            </label>
+            <select
+              id="fullday-form-unit"
+              value={formFulldayUnitId}
+              onChange={(e) => setFormFulldayUnitId(Number(e.target.value))}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            >
+              <option value={1}>KB</option>
+              <option value={2}>RA</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="fullday-form-year" className="font-semibold text-slate-300 block">
+              Tahun Angkatan
+            </label>
+            <input
+              id="fullday-form-year"
+              type="number"
+              inputMode="numeric"
+              min="2000"
+              max="9999"
+              value={formFulldayYear}
+              onChange={(e) => setFormFulldayYear(Number(e.target.value))}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="fullday-form-fee" className="font-semibold text-slate-300 block">
+              Biaya Fullday Bulanan (IDR)
+            </label>
+            <input
+              id="fullday-form-fee"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              required
+              placeholder="Contoh: 250000"
+              value={formFulldayFee}
+              onChange={(e) => setFormFulldayFee(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setIsFulldayModalOpen(false)}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-lg transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isSubmitting ? "Menyimpan..." : "Simpan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

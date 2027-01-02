@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
 import { exportToCsv } from "@/lib/csvExporter";
+import ModalDialog from "@/components/ModalDialog";
 import { formatRupiah } from "@/lib/formatters";
 import {
   DatePeriodMode,
@@ -546,15 +547,21 @@ export default function TransactionsPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -656,8 +663,8 @@ export default function TransactionsPage() {
                   onClick={() => handleSelectPeriodPreset(preset.mode)}
                   className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-indigo-600/20 border-indigo-500/60 text-indigo-300 shadow-sm"
-                      : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                      ? "bg-indigo-100 border-indigo-300 text-indigo-700 shadow-xs dark:bg-indigo-600/20 dark:border-indigo-500/60 dark:text-indigo-300 dark:shadow-sm"
+                      : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 dark:hover:text-slate-200"
                   }`}
                 >
                   {preset.label}
@@ -671,8 +678,11 @@ export default function TransactionsPage() {
           {/* Unit selection (Only for SUPER_ADMIN) */}
           {!isUnitAdmin && (
             <div className="space-y-1">
-              <label className="font-medium text-slate-400 block">Unit Sekolah</label>
+              <label htmlFor="tx-filter-unit" className="font-medium text-slate-400 block">
+                Unit Sekolah
+              </label>
               <select
+                id="tx-filter-unit"
                 value={draftFilters.unitId}
                 onChange={(e) =>
                   setDraftFilters((prev) => ({ ...prev, unitId: e.target.value }))
@@ -691,8 +701,11 @@ export default function TransactionsPage() {
 
           {/* Type selection */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block">Tipe Jurnal</label>
+            <label htmlFor="tx-filter-type" className="font-medium text-slate-400 block">
+              Tipe Jurnal
+            </label>
             <select
+              id="tx-filter-type"
               value={draftFilters.type}
               onChange={(e) =>
                 setDraftFilters((prev) => ({
@@ -711,8 +724,11 @@ export default function TransactionsPage() {
 
           {/* Category / Sumber Dana selection */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block">Kategori / Sumber Dana</label>
+            <label htmlFor="tx-filter-category" className="font-medium text-slate-400 block">
+              Kategori / Sumber Dana
+            </label>
             <select
+              id="tx-filter-category"
               value={draftFilters.categoryId}
               onChange={(e) =>
                 setDraftFilters((prev) => ({ ...prev, categoryId: e.target.value }))
@@ -734,8 +750,11 @@ export default function TransactionsPage() {
 
           {/* Payment Method selection */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block">Metode Pembayaran</label>
+            <label htmlFor="tx-filter-method" className="font-medium text-slate-400 block">
+              Metode Pembayaran
+            </label>
             <select
+              id="tx-filter-method"
               value={draftFilters.method}
               onChange={(e) =>
                 setDraftFilters((prev) => ({ ...prev, method: e.target.value }))
@@ -750,10 +769,11 @@ export default function TransactionsPage() {
 
           {/* Start Date */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" /> Tanggal Mulai
+            <label htmlFor="tx-filter-start-date" className="font-medium text-slate-400 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Tanggal Mulai
             </label>
             <input
+              id="tx-filter-start-date"
               type="date"
               value={draftFilters.startDate}
               onChange={(e) =>
@@ -770,10 +790,11 @@ export default function TransactionsPage() {
 
           {/* End Date */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" /> Tanggal Selesai
+            <label htmlFor="tx-filter-end-date" className="font-medium text-slate-400 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Tanggal Selesai
             </label>
             <input
+              id="tx-filter-end-date"
               type="date"
               value={draftFilters.endDate}
               onChange={(e) =>
@@ -892,9 +913,14 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="transactions-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
               Memuat data jurnal kas ({activePeriodHeading.title})...
             </div>
           ) : filteredTransactions.length === 0 ? (
@@ -910,17 +936,20 @@ export default function TransactionsPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="transactions-table-caption" className="visually-hidden">
+                Jurnal buku kas periode {activePeriodHeading.title}
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">Tanggal</th>
-                  <th className="px-6 py-4">Jenis</th>
-                  <th className="px-6 py-4">Kategori</th>
-                  <th className="px-6 py-4">Metode</th>
-                  <th className="px-6 py-4">Nominal</th>
-                  <th className="px-6 py-4">Keterangan</th>
-                  <th className="px-6 py-4">Unit Sekolah</th>
-                  <th className="px-6 py-4">Dicatat Oleh</th>
-                  {isSuperAdmin && <th className="px-6 py-4 text-center">Aksi</th>}
+                  <th scope="col" className="px-6 py-4">Tanggal</th>
+                  <th scope="col" className="px-6 py-4">Jenis</th>
+                  <th scope="col" className="px-6 py-4">Kategori</th>
+                  <th scope="col" className="px-6 py-4">Metode</th>
+                  <th scope="col" className="px-6 py-4">Nominal</th>
+                  <th scope="col" className="px-6 py-4">Keterangan</th>
+                  <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                  <th scope="col" className="px-6 py-4">Dicatat Oleh</th>
+                  {isSuperAdmin && <th scope="col" className="px-6 py-4 text-center">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -988,20 +1017,24 @@ export default function TransactionsPage() {
                         ) : (
                           <div className="flex items-center justify-center gap-2">
                             <button
+                              type="button"
                               onClick={() => openEditModal(tr)}
                               disabled={deletingId === tr.id}
                               className="p-1.5 bg-slate-850 hover:bg-slate-750 text-indigo-400 hover:text-indigo-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer disabled:opacity-40"
+                              aria-label={`Edit transaksi ${tr.category?.name || tr.id}`}
                               title="Edit Transaksi"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDelete(tr.id)}
                               disabled={deletingId !== null}
                               className="p-1.5 bg-slate-850 hover:bg-slate-750 text-rose-400 hover:text-rose-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer disabled:opacity-40"
+                              aria-label={`Hapus transaksi ${tr.category?.name || tr.id}`}
                               title="Hapus Transaksi"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         )}
@@ -1063,162 +1096,193 @@ export default function TransactionsPage() {
       </div>
 
       {/* Modal CRUD Dialog */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors"
+      <ModalDialog
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        dismissible={!isSubmitting}
+        ariaLabelledBy="transaction-modal-title"
+        dialogClassName="w-full max-w-md"
+        panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative max-h-[90dvh] overflow-y-auto text-slate-100 animate-scale-up"
+      >
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => setIsModalOpen(false)}
+          aria-label="Tutup dialog pencatatan transaksi"
+          className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <h2 id="transaction-modal-title" className="text-base font-bold text-white mb-6 pr-6">
+          {modalMode === "create" ? "Pencatatan Transaksi Buku Kas" : "Perbarui Transaksi Buku Kas"}
+        </h2>
+
+        <form onSubmit={handleSave} className="space-y-4 text-xs">
+          
+          {/* Type Selection */}
+          <fieldset className="space-y-1.5">
+            <legend className="font-semibold text-slate-300">Jenis Transaksi</legend>
+            <div className="grid grid-cols-2 gap-4">
+              <button
+                type="button"
+                aria-pressed={formType === "INCOME"}
+                onClick={() => setFormType("INCOME")}
+                className={`py-2 rounded-lg font-bold transition-all border text-center cursor-pointer ${
+                  formType === "INCOME"
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400 shadow-md"
+                    : "bg-slate-950 border-slate-800 text-slate-400"
+                }`}
+              >
+                KAS MASUK (INCOME)
+              </button>
+              <button
+                type="button"
+                aria-pressed={formType === "EXPENSE"}
+                onClick={() => setFormType("EXPENSE")}
+                className={`py-2 rounded-lg font-bold transition-all border text-center cursor-pointer ${
+                  formType === "EXPENSE"
+                    ? "bg-rose-500/15 border-rose-500/40 text-rose-400 shadow-md"
+                    : "bg-slate-950 border-slate-800 text-slate-400"
+                }`}
+              >
+                KAS KELUAR (EXPENSE)
+              </button>
+            </div>
+          </fieldset>
+
+          {/* Category Dropdown (Filtered dynamically based on Type) */}
+          <div className="space-y-1.5">
+            <label htmlFor="tx-form-category" className="font-semibold text-slate-300 block">
+              Kategori Pos Kas
+            </label>
+            <select
+              id="tx-form-category"
+              name="categoryId"
+              value={formCategoryId}
+              onChange={(e) => setFormCategoryId(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
             >
-              <X className="w-4 h-4" />
-            </button>
-
-            <h2 className="text-base font-bold text-white mb-6">
-              {modalMode === "create" ? "Pencatatan Transaksi Buku Kas" : "Perbarui Transaksi Buku Kas"}
-            </h2>
-
-            <form onSubmit={handleSave} className="space-y-4 text-xs">
-              
-              {/* Type Selection */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Jenis Transaksi</label>
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setFormType("INCOME")}
-                    className={`py-2 rounded-lg font-bold transition-all border text-center ${
-                      formType === "INCOME"
-                        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400 shadow-md"
-                        : "bg-slate-950 border-slate-800 text-slate-400"
-                    }`}
-                  >
-                    KAS MASUK (INCOME)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormType("EXPENSE")}
-                    className={`py-2 rounded-lg font-bold transition-all border text-center ${
-                      formType === "EXPENSE"
-                        ? "bg-rose-500/15 border-rose-500/40 text-rose-400 shadow-md"
-                        : "bg-slate-950 border-slate-800 text-slate-400"
-                    }`}
-                  >
-                    KAS KELUAR (EXPENSE)
-                  </button>
-                </div>
-              </div>
-
-              {/* Category Dropdown (Filtered dynamically based on Type) */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Kategori Pos Kas</label>
-                <select
-                  value={formCategoryId}
-                  onChange={(e) => setFormCategoryId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                >
-                  {filteredCategories.length === 0 ? (
-                    <option value="">-- Tidak ada kategori yang cocok --</option>
-                  ) : (
-                    filteredCategories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name} {cat.schoolUnitId ? `(${getUnitName(cat.schoolUnitId)})` : "(Global)"}
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-
-              {/* Payment Method */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Metode Pembayaran</label>
-                <select
-                  value={formMethod}
-                  onChange={(e) => setFormMethod(e.target.value as PaymentMethod)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                >
-                  <option value="CASH">Tunai (CASH)</option>
-                  <option value="TRANSFER">Transfer Bank (TRANSFER)</option>
-                  {modalMode === "edit" && formMethod === "MIDTRANS" && (
-                    <option value="MIDTRANS">Online Gateway (MIDTRANS)</option>
-                  )}
-                  {modalMode === "edit" && formMethod === "DOKU" && (
-                    <option value="DOKU">Online Gateway (DOKU)</option>
-                  )}
-                </select>
-              </div>
-
-              {/* Amount */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Nominal Transaksi (IDR)</label>
-                <input
-                  type="number"
-                  placeholder="Contoh: 50000"
-                  value={formAmount}
-                  onChange={(e) => setFormAmount(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-
-              {/* School Unit selection (Only configured by SUPER_ADMIN, locked for UNIT_ADMIN) */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Unit Keuangan Sekolah</label>
-                {isUnitAdmin ? (
-                  <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
-                    {getUnitName(formUnitId)}
-                  </div>
-                ) : (
-                  <select
-                    value={formUnitId}
-                    onChange={(e) => setFormUnitId(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
-                  >
-                    {SCHOOL_UNITS.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* Description */}
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-300">Deskripsi / Keterangan (Opsional)</label>
-                <textarea
-                  placeholder="Masukkan keterangan detail transaksi..."
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors resize-none"
-                />
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors disabled:opacity-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {isSubmitting
-                    ? "Menyimpan..."
-                    : modalMode === "create"
-                    ? "Catat Transaksi"
-                    : "Simpan Perubahan"}
-                </button>
-              </div>
-            </form>
+              {filteredCategories.length === 0 ? (
+                <option value="">-- Tidak ada kategori yang cocok --</option>
+              ) : (
+                filteredCategories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name} {cat.schoolUnitId ? `(${getUnitName(cat.schoolUnitId)})` : "(Global)"}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
-        </div>
-      )}
+
+          {/* Payment Method */}
+          <div className="space-y-1.5">
+            <label htmlFor="tx-form-method" className="font-semibold text-slate-300 block">
+              Metode Pembayaran
+            </label>
+            <select
+              id="tx-form-method"
+              name="paymentMethod"
+              value={formMethod}
+              onChange={(e) => setFormMethod(e.target.value as PaymentMethod)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+            >
+              <option value="CASH">Tunai (CASH)</option>
+              <option value="TRANSFER">Transfer Bank (TRANSFER)</option>
+              {modalMode === "edit" && formMethod === "MIDTRANS" && (
+                <option value="MIDTRANS">Online Gateway (MIDTRANS)</option>
+              )}
+              {modalMode === "edit" && formMethod === "DOKU" && (
+                <option value="DOKU">Online Gateway (DOKU)</option>
+              )}
+            </select>
+          </div>
+
+          {/* Amount */}
+          <div className="space-y-1.5">
+            <label htmlFor="tx-form-amount" className="font-semibold text-slate-300 block">
+              Nominal Transaksi (IDR)
+            </label>
+            <input
+              id="tx-form-amount"
+              name="amount"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              required
+              placeholder="Contoh: 50000"
+              value={formAmount}
+              onChange={(e) => setFormAmount(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
+          {/* School Unit selection (Only configured by SUPER_ADMIN, locked for UNIT_ADMIN) */}
+          <div className="space-y-1.5">
+            <label htmlFor="tx-form-unit" className="font-semibold text-slate-300 block">
+              Unit Keuangan Sekolah
+            </label>
+            {isUnitAdmin ? (
+              <div className="bg-slate-950/50 border border-slate-850 p-2.5 rounded-lg text-slate-400">
+                {getUnitName(formUnitId)}
+              </div>
+            ) : (
+              <select
+                id="tx-form-unit"
+                name="schoolUnitId"
+                value={formUnitId}
+                onChange={(e) => setFormUnitId(Number(e.target.value))}
+                className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                {SCHOOL_UNITS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* Description */}
+          <div className="space-y-1.5">
+            <label htmlFor="tx-form-description" className="font-semibold text-slate-300 block">
+              Deskripsi / Keterangan (Opsional)
+            </label>
+            <textarea
+              id="tx-form-description"
+              name="description"
+              placeholder="Masukkan keterangan detail transaksi..."
+              value={formDescription}
+              onChange={(e) => setFormDescription(e.target.value)}
+              rows={3}
+              className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg placeholder:text-slate-750 focus:outline-none focus:border-indigo-500 transition-colors resize-y"
+            />
+          </div>
+
+          {/* Submit Buttons */}
+          <div className="flex gap-3 justify-end pt-4 border-t border-slate-800/60 mt-6">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setIsModalOpen(false)}
+              className="px-4 py-2 border border-slate-800 hover:border-slate-700 text-slate-300 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-md shadow-indigo-500/10 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmitting
+                ? "Menyimpan..."
+                : modalMode === "create"
+                ? "Catat Transaksi"
+                : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

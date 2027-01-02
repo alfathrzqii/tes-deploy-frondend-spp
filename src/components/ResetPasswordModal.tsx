@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { api } from "@/lib/api";
+import ModalDialog from "@/components/ModalDialog";
 import {
   KeyRound,
   X,
@@ -43,6 +44,7 @@ export default function ResetPasswordModal({
   onClose,
   onSuccess,
 }: ResetPasswordModalProps) {
+  const titleId = useId();
   const [customPassword, setCustomPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +60,9 @@ export default function ResetPasswordModal({
     }
   }, [user]);
 
-  if (!user) return null;
-
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
     setError(null);
 
     const trimmed = customPassword.trim();
@@ -96,9 +97,9 @@ export default function ResetPasswordModal({
     }
   };
 
-  const waNumber = formatIndonesiaWhatsAppNumber(user.phoneNumber);
+  const waNumber = formatIndonesiaWhatsAppNumber(user?.phoneNumber ?? null);
   const waHref =
-    waNumber && temporaryPassword
+    user && waNumber && temporaryPassword
       ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
           `Assalamu'alaikum ${user.name},\n\nKata sandi akun SIKUAT Yayasan Al-Uswah Anda telah direset oleh Admin.\n\nID Login: ${
             user.phoneNumber || user.email || "-"
@@ -107,16 +108,26 @@ export default function ResetPasswordModal({
       : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+    <ModalDialog
+      isOpen={Boolean(user)}
+      onClose={onClose}
+      dismissible={!submitting}
+      ariaLabelledBy={titleId}
+      dialogClassName="w-full max-w-md"
+      panelClassName="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-slate-100 animate-scale-up"
+    >
+      {user && (
+        <>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800/80">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-400">
-              <KeyRound className="w-4 h-4" />
+              <KeyRound className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Reset Kata Sandi Pengguna</h3>
+              <h2 id={titleId} className="text-sm font-bold text-white">
+                Reset Kata Sandi Pengguna
+              </h2>
               <p className="text-[11px] text-slate-400 truncate max-w-[260px]">
                 {user.name} ({user.phoneNumber || user.email || "-"})
               </p>
@@ -126,17 +137,21 @@ export default function ResetPasswordModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="text-slate-400 hover:text-white transition-colors"
+            aria-label="Tutup dialog reset kata sandi"
+            className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
         <div className="p-6 space-y-4">
           {error && (
-            <div className="flex items-start gap-2.5 bg-red-950/45 border border-red-500/35 p-3 rounded-xl text-xs text-red-400">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 bg-red-950/45 border border-red-500/35 p-3 rounded-xl text-xs text-red-400"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -144,7 +159,7 @@ export default function ResetPasswordModal({
           {!temporaryPassword ? (
             <form onSubmit={handleReset} className="space-y-4">
               <div className="flex items-start gap-2.5 bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl text-xs text-amber-200">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
                 <span>
                   Seluruh sesi login aktif milik <strong>{user.name}</strong> akan segera
                   dikeluarkan, dan pengguna wajib mengganti kata sandi saat login berikutnya.
@@ -152,18 +167,23 @@ export default function ResetPasswordModal({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300 block">
+                <label htmlFor="reset-custom-password" className="text-xs font-semibold text-slate-300 block">
                   Kata Sandi Sementara (Opsional)
                 </label>
                 <input
+                  id="reset-custom-password"
+                  name="temporary-password"
                   type="text"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  aria-describedby="reset-custom-password-hint"
                   value={customPassword}
                   onChange={(e) => setCustomPassword(e.target.value)}
                   placeholder="Kosongkan untuk generate otomatis 10 karakter"
                   className="w-full bg-slate-950 border border-slate-800 text-white px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                   disabled={submitting}
                 />
-                <p className="text-[11px] text-slate-500">
+                <p id="reset-custom-password-hint" className="text-[11px] text-slate-500">
                   Jika diisi manual: minimal 8 karakter, wajib kombinasi huruf dan angka.
                 </p>
               </div>
@@ -188,8 +208,11 @@ export default function ResetPasswordModal({
             </form>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-start gap-2.5 bg-emerald-950/45 border border-emerald-500/35 p-3 rounded-xl text-xs text-emerald-300">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+              <div
+                role="status"
+                className="flex items-start gap-2.5 bg-emerald-950/45 border border-emerald-500/35 p-3 rounded-xl text-xs text-emerald-300"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" aria-hidden="true" />
                 <span>
                   Kata sandi berhasil direset. Salin atau kirim kata sandi sementara di bawah
                   ini — <strong>hanya ditampilkan sekali</strong>.
@@ -209,20 +232,23 @@ export default function ResetPasswordModal({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition-colors cursor-pointer"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                       Tersalin!
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                       Salin Password
                     </>
                   )}
                 </button>
+                <span role="status" className="visually-hidden">
+                  {copied ? "Kata sandi sementara tersalin ke clipboard" : ""}
+                </span>
 
                 {waHref && (
                   <a
@@ -241,7 +267,7 @@ export default function ResetPasswordModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+                  className="px-5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer"
                 >
                   Selesai
                 </button>
@@ -249,7 +275,8 @@ export default function ResetPasswordModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }

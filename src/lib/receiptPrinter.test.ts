@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { escapeHtml } from "./receiptPrinter";
+import { buildOfficialReceiptHtml, escapeHtml } from "./receiptPrinter";
 
 describe("receiptPrinter escapeHtml (Stored DOM XSS defense)", () => {
   it("escapes HTML metacharacters in untrusted student/parent fields", () => {
@@ -17,5 +17,24 @@ describe("receiptPrinter escapeHtml (Stored DOM XSS defense)", () => {
     expect(escapeHtml(null)).toBe("");
     expect(escapeHtml(undefined)).toBe("");
     expect(escapeHtml(12345)).toBe("12345");
+  });
+
+  it("builds self-contained official receipt HTML without external font imports or inline scripts", () => {
+    const html = buildOfficialReceiptHtml({
+      receiptNo: "KW-2027-001",
+      dateStr: "2 Januari 2027",
+      payerName: `<script>alert(1)</script>`,
+      studentName: "Ananda",
+      studentNis: "SD-001",
+      unitAndClass: "Unit SD • Kelas 1 Marwa",
+      paymentFor: "SPP Bulanan Januari 2027",
+      paymentMethod: "Tunai / Kasir Loket Offline",
+      amount: 150000,
+    });
+
+    expect(html).not.toContain("fonts.googleapis.com");
+    expect(html).not.toContain("<script");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain("KW-2027-001");
   });
 });

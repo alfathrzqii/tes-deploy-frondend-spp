@@ -6,7 +6,6 @@ import {
   Search,
   AlertCircle,
   CheckCircle2,
-  Calendar,
   User,
   GraduationCap,
   Receipt,
@@ -14,10 +13,9 @@ import {
   Calculator,
   Printer,
   MessageCircle,
-  X,
   RefreshCw,
 } from "lucide-react";
-import { escapeHtml, printA4FourSlotReceipt } from "@/lib/receiptPrinter";
+import { printA4FourSlotReceipt, printOfficialReceipt } from "@/lib/receiptPrinter";
 import { MONTHS, formatRupiah, formatTerbilang } from "@/lib/formatters";
 import PaymentMethodModal from "@/components/PaymentMethodModal";
 import NotaPembayaranModal from "@/components/payments/NotaPembayaranModal";
@@ -348,64 +346,28 @@ export default function PaymentsPage() {
   };
 
   const handlePrintSingleReceipt = () => {
-    const el = document.getElementById("printable-receipt");
-    if (!el || !foundStudent) return;
-    const printWin = window.open("", "_blank");
-    if (!printWin) return;
-    printWin.opener = null;
-    printWin.document.write(`
-      <html>
-        <head>
-          <title>Kwitansi Bukti Pembayaran Resmi - ${escapeHtml(foundStudent.name)}</title>
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
-            @page { size: auto; margin: 10mm; }
-            * { box-sizing: border-box; }
-            body { font-family: 'Inter', sans-serif; color: #0f172a; background: #fff; padding: 12px; }
-            .print-border-box { border: 1px solid #cbd5e1; padding: 14px; border-radius: 8px; margin-top: 10px; }
-            .grid { display: grid; }
-            .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-            .col-span-4 { grid-column: span 4 / span 4; font-weight: 600; color: #475569; }
-            .col-span-1 { grid-column: span 1 / span 1; color: #94a3b8; }
-            .col-span-7 { grid-column: span 7 / span 7; font-weight: 700; color: #0f172a; }
-            .text-right { text-align: right; }
-            .text-center { text-align: center; }
-            .flex { display: flex; }
-            .items-center { align-items: center; }
-            .justify-between { justify-content: space-between; }
-            .gap-2 { gap: 8px; }
-            .gap-3 { gap: 12px; }
-            .gap-4 { gap: 16px; }
-            .font-mono { font-family: monospace; }
-            .font-bold { font-weight: 700; }
-            .font-black { font-weight: 900; }
-            .text-xs { font-size: 11px; }
-            .text-sm { font-size: 13px; }
-            .text-base { font-size: 15px; }
-            .text-2xl { font-size: 20px; }
-            .border-b { border-bottom: 1px solid #cbd5e1; }
-            .border-b-2 { border-bottom: 2px solid #0f172a; }
-            .border-t { border-top: 1px solid #cbd5e1; }
-            .pb-3 { padding-bottom: 10px; }
-            .pt-2 { padding-top: 8px; }
-            .pt-4 { padding-top: 14px; }
-            .mt-1 { margin-top: 4px; }
-            .no-print { display: none !important; }
-          </style>
-        </head>
-        <body>
-          <div style="max-width: 600px; margin: 0 auto; border: 1px solid #94a3b8; padding: 18px; border-radius: 8px;">
-            ${el.innerHTML}
-          </div>
-          <script>
-            window.onload = function() {
-              window.print();
-            };
-          </script>
-        </body>
-      </html>
-    `);
-    printWin.document.close();
+    if (!foundStudent || !receiptData) return;
+    const methodInfo = getPaymentMethodDetails(
+      receiptData.paymentMethod,
+      receiptData.midtransOrderId
+    );
+    const periodDesc =
+      receiptData.invoiceType === "SPP"
+        ? `Pembayaran SPP Bulanan - ${MONTHS.find((m) => m.value === receiptData.month)?.name} ${receiptData.year}`
+        : receiptData.invoiceType === "FULLDAY"
+        ? `Biaya Fullday Bulanan - ${MONTHS.find((m) => m.value === receiptData.month)?.name} ${receiptData.year}`
+        : `${getInvoiceTypeName(receiptData.invoiceType)} ${receiptData.year}`;
+
+    printOfficialReceipt({
+      receiptNo: `KW-${receiptData.year || 2026}-${receiptData.id || receiptData.invoiceId || "-"}`,
+      payerName: foundStudent.parent.name,
+      studentName: foundStudent.name,
+      studentNis: foundStudent.studentNumber,
+      unitAndClass: `Unit ${getUnitName(foundStudent.schoolUnitId)} • Kelas ${foundStudent.className}`,
+      paymentFor: periodDesc,
+      paymentMethod: methodInfo.methodLabel,
+      amount: Number(receiptData.paidAmount ?? receiptData.amount ?? 0),
+    });
   };
 
   const getUnitName = (unitId: number) => {
@@ -429,11 +391,6 @@ export default function PaymentsPage() {
     }
     setSelectedForPrintKeys(initialKeys);
     setIsPrintModalOpen(true);
-  };
-
-  const handlePrintReceipt = () => {
-    if (!foundStudent) return;
-    openPrintSelectionModal();
   };
 
   const handlePrintReceiptForInvoice = (inv?: DBInvoice, customInvoices?: DBInvoice[]) => {
@@ -559,9 +516,6 @@ export default function PaymentsPage() {
   const sppInfo = getSelectedSPPDetails();
   const nonSppInfo = getNonSppDetails(invoiceType);
 
-  const isCurrentSPPPaid = sppInfo.status === "PAID";
-  const isNonSppPaid = nonSppInfo.status === "PAID";
-
   const getWhatsAppReceiptLink = () => {
     if (!foundStudent || !receiptData) return "#";
     const phone = foundStudent.parent?.phoneNumber || "";
@@ -575,7 +529,6 @@ export default function PaymentsPage() {
       ? `Bulan ${MONTHS.find(m => m.value === receiptData.month)?.name} ${receiptData.year}`
       : `${getInvoiceTypeName(receiptData.invoiceType)} Tahun ${receiptData.year}`;
       
-    const paidNominal = receiptData.paidAmount || receiptData.amount || 0;
     const message = `*KWITANSI BUKTI PEMBAYARAN RESMI*\n` +
       `*SIKUAT - Yayasan Al Uswah Terpadu*\n\n` +
       `Terima kasih, pembayaran SPP/Sekolah putra/putri Anda telah *BERHASIL* dicatat di Kasir Loket.\n\n` +
@@ -627,25 +580,32 @@ export default function PaymentsPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center justify-between bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400">
+        <div
+          role="status"
+          className="flex items-center justify-between bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400"
+        >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
           {receiptData && (
             <button
+              type="button"
               onClick={() => setShowReceiptModal(true)}
               className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold rounded text-[11px] border border-emerald-500/30 transition-all cursor-pointer flex items-center gap-1.5"
             >
-              <Receipt className="w-3.5 h-3.5" /> Lihat Nota Pembayaran
+              <Receipt className="w-3.5 h-3.5" aria-hidden="true" /> Lihat Nota Pembayaran
             </button>
           )}
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -667,9 +627,15 @@ export default function PaymentsPage() {
 
             <form onSubmit={handleSearchStudent} className="flex gap-3">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+                <label htmlFor="payments-nis-search" className="visually-hidden">
+                  Nomor Induk Siswa (NIS)
+                </label>
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" aria-hidden="true" />
                 <input
-                  type="text"
+                  id="payments-nis-search"
+                  type="search"
+                  enterKeyHint="search"
+                  spellCheck={false}
                   placeholder="Masukkan Nomor Induk Siswa (NIS)..."
                   value={nisQuery}
                   onChange={(e) => setNisQuery(e.target.value)}
@@ -753,8 +719,11 @@ export default function PaymentsPage() {
               <form onSubmit={handleProcessPayment} className="space-y-4 text-xs">
                 {/* Select Invoice Type */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Jenis Pembayaran</label>
+                  <label htmlFor="payments-invoice-type" className="font-semibold text-slate-300 block">
+                    Jenis Pembayaran
+                  </label>
                   <select
+                    id="payments-invoice-type"
                     value={invoiceType}
                     onChange={(e) => setInvoiceType(e.target.value as any)}
                     className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -773,8 +742,11 @@ export default function PaymentsPage() {
                 {invoiceType === "SPP" || invoiceType === "FULLDAY" ? (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">Bulan SPP</label>
+                      <label htmlFor="payments-month" className="font-semibold text-slate-300 block">
+                        Bulan SPP
+                      </label>
                       <select
+                        id="payments-month"
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(Number(e.target.value))}
                         className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
@@ -788,9 +760,13 @@ export default function PaymentsPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">Tahun SPP</label>
+                      <label htmlFor="payments-year-monthly" className="font-semibold text-slate-300 block">
+                        Tahun SPP
+                      </label>
                       <input
+                        id="payments-year-monthly"
                         type="number"
+                        inputMode="numeric"
                         min="2000"
                         max="9999"
                         value={selectedYear}
@@ -801,9 +777,13 @@ export default function PaymentsPage() {
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Tahun Periode/Angkatan</label>
+                    <label htmlFor="payments-year-annual" className="font-semibold text-slate-300 block">
+                      Tahun Periode/Angkatan
+                    </label>
                     <input
+                      id="payments-year-annual"
                       type="number"
+                      inputMode="numeric"
                       min="2000"
                       max="9999"
                       value={selectedYear}
@@ -897,11 +877,12 @@ export default function PaymentsPage() {
                 </div>
 
                 {/* Payment Method selector */}
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Metode Pembayaran</label>
+                <fieldset className="space-y-1.5">
+                  <legend className="font-semibold text-slate-300">Metode Pembayaran</legend>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
+                      aria-pressed={offlinePaymentMethod === "CASH"}
                       onClick={() => setOfflinePaymentMethod("CASH")}
                       className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
                         offlinePaymentMethod === "CASH"
@@ -913,6 +894,7 @@ export default function PaymentsPage() {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={offlinePaymentMethod === "TRANSFER"}
                       onClick={() => setOfflinePaymentMethod("TRANSFER")}
                       className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
                         offlinePaymentMethod === "TRANSFER"
@@ -923,15 +905,18 @@ export default function PaymentsPage() {
                       <span>🏦 Transfer Bank (TF Manual)</span>
                     </button>
                   </div>
-                </div>
+                </fieldset>
 
                 {/* Amount input field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">
+                  <label htmlFor="payments-amount-input" className="font-semibold text-slate-300 block">
                     {offlinePaymentMethod === "TRANSFER" ? "Nominal Transfer Terverifikasi (IDR)" : "Nominal Uang Tunai Diterima (IDR)"}
                   </label>
                   <input
+                    id="payments-amount-input"
                     type="number"
+                    inputMode="numeric"
+                    min="1"
                     placeholder="Masukkan nominal bayar..."
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
@@ -981,7 +966,13 @@ export default function PaymentsPage() {
               <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
 
               <div className="text-center space-y-2 pb-4 border-b border-slate-800/50">
-                <img src="/logo-sikuat.png" alt="Logo SIKUAT" className="w-12 h-12 mx-auto object-contain mb-1" />
+                <img
+                  src="/logo-sikuat.png"
+                  alt="Logo SIKUAT"
+                  width={48}
+                  height={48}
+                  className="w-12 h-12 mx-auto object-contain mb-1"
+                />
                 <h3 className="text-sm font-extrabold text-white tracking-wide">
                   NOTA PEMBAYARAN RESMI SIKUAT
                 </h3>
@@ -1105,18 +1096,26 @@ export default function PaymentsPage() {
             Daftar seluruh tagihan aktif untuk siswa ini. Admin dapat secara langsung mengubah status pembayaran atau menghapus data pembayaran untuk melakukan reset.
           </p>
 
-          <div className="overflow-x-auto border border-slate-800/60 rounded-xl">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="payments-student-invoices-caption"
+            className="overflow-x-auto border border-slate-800/60 rounded-xl"
+          >
             {studentInvoices.length === 0 ? (
               <p className="p-8 text-center text-xs text-slate-500">Tidak ada tagihan yang ditemukan untuk tahun {selectedYear}.</p>
             ) : (
               <table className="w-full text-left border-collapse text-xs">
+                <caption id="payments-student-invoices-caption" className="visually-hidden">
+                  Daftar tagihan dan status pembayaran siswa {foundStudent.name} tahun {selectedYear}
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800 bg-slate-950/40 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="px-4 py-3">Tagihan</th>
-                    <th className="px-4 py-3">Bulan/Tahun</th>
-                    <th className="px-4 py-3 text-right">Nominal Tagihan</th>
-                    <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3 text-center">Aksi Administrasi</th>
+                    <th scope="col" className="px-4 py-3">Tagihan</th>
+                    <th scope="col" className="px-4 py-3">Bulan/Tahun</th>
+                    <th scope="col" className="px-4 py-3 text-right">Nominal Tagihan</th>
+                    <th scope="col" className="px-4 py-3 text-center">Status</th>
+                    <th scope="col" className="px-4 py-3 text-center">Aksi Administrasi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/40 text-slate-300">

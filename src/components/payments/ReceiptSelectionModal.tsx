@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { Printer, X } from "lucide-react";
+import ModalDialog from "@/components/ModalDialog";
 import { MONTHS, formatRupiah } from "@/lib/formatters";
 import { getInvoiceTypeLabel, type DBInvoice } from "@/services/paymentService";
 
@@ -21,22 +23,29 @@ export default function ReceiptSelectionModal({
   onClose,
   onConfirmPrint,
 }: ReceiptSelectionModalProps) {
-  if (!isOpen) return null;
+  const titleId = useId();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in text-xs">
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy={titleId}
+      dialogClassName="w-full max-w-lg"
+      panelClassName="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-2xl relative space-y-4 text-xs text-slate-100 animate-scale-up"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup dialog pilih kwitansi"
+        className="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
 
-        <h2 className="text-base font-bold text-white flex items-center gap-2">
-          <Printer className="w-5 h-5 text-indigo-400" />
-          Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
-        </h2>
+      <h2 id={titleId} className="text-base font-bold text-white flex items-center gap-2 pr-6">
+        <Printer className="w-5 h-5 text-indigo-400" aria-hidden="true" />
+        Pilih Kwitansi untuk Cetak A4 (Maksimal 4)
+      </h2>
         <p className="text-xs text-slate-400">
           Centang hingga 4 tagihan/bulan milik <b>{studentName}</b> yang ingin dicetak bersama dalam
           1 lembar kertas A4:
@@ -114,11 +123,10 @@ export default function ReceiptSelectionModal({
               }}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-md transition-all text-xs cursor-pointer flex items-center gap-1.5"
             >
-              <Printer className="w-4 h-4" /> Cetak Lembar A4 ({selectedKeys.length})
+              <Printer className="w-4 h-4" aria-hidden="true" /> Cetak Lembar A4 ({selectedKeys.length})
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }
