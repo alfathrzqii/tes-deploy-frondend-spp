@@ -6,7 +6,6 @@ import {
   Plus,
   Edit2,
   Trash2,
-  Users,
   Search,
   AlertCircle,
   X,
@@ -448,9 +447,15 @@ export default function UsersPage() {
                 
                 {/* Full name field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Nama Lengkap</label>
+                  <label htmlFor="user-form-name" className="font-semibold text-slate-300 block">
+                    Nama Lengkap
+                  </label>
                   <input
+                    id="user-form-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
+                    required
                     placeholder="Contoh: Nur Hidayat, S.Pd"
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
@@ -460,9 +465,17 @@ export default function UsersPage() {
 
                 {/* Phone number field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Nomor Handphone (ID Login)</label>
+                  <label htmlFor="user-form-phone" className="font-semibold text-slate-300 block">
+                    Nomor Handphone (ID Login)
+                  </label>
                   <input
-                    type="text"
+                    id="user-form-phone"
+                    name="phoneNumber"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    spellCheck={false}
+                    required
                     placeholder="Contoh: 0812345678"
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
@@ -472,9 +485,15 @@ export default function UsersPage() {
 
                 {/* Email field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Email (Opsional)</label>
+                  <label htmlFor="user-form-email" className="font-semibold text-slate-300 block">
+                    Email (Opsional)
+                  </label>
                   <input
+                    id="user-form-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
+                    spellCheck={false}
                     placeholder="nama@sekolah.sch.id"
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
@@ -484,12 +503,16 @@ export default function UsersPage() {
 
                 {/* Password field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-355 flex items-center gap-1">
-                    <KeyRound className="w-3.5 h-3.5 text-slate-500" />
+                  <label htmlFor="user-form-password" className="font-semibold text-slate-355 flex items-center gap-1">
+                    <KeyRound className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                     {modalMode === "create" ? "Kata Sandi Akun" : "Ganti Kata Sandi (Kosongkan jika tidak diubah)"}
                   </label>
                   <input
+                    id="user-form-password"
+                    name="password"
                     type="password"
+                    autoComplete="new-password"
+                    required={modalMode === "create"}
                     placeholder={modalMode === "create" ? "••••••••" : "Isi hanya jika ingin mereset password"}
                     value={formPassword}
                     onChange={(e) => setFormPassword(e.target.value)}
@@ -499,8 +522,12 @@ export default function UsersPage() {
 
                 {/* Role field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Hak Akses / Peran (Role)</label>
+                  <label htmlFor="user-form-role" className="font-semibold text-slate-300 block">
+                    Hak Akses / Peran (Role)
+                  </label>
                   <select
+                    id="user-form-role"
+                    name="role"
                     value={formRole}
                     onChange={(e) => {
                       const selected = e.target.value as any;
@@ -522,8 +549,12 @@ export default function UsersPage() {
                 {/* Conditional school unit field */}
                 {(formRole === "WALI_KELAS" || formRole === "UNIT_ADMIN") && (
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Pilih Unit Otoritas</label>
+                    <label htmlFor="user-form-unit" className="font-semibold text-slate-300 block">
+                      Pilih Unit Otoritas
+                    </label>
                     <select
+                      id="user-form-unit"
+                      name="schoolUnitId"
                       value={formUnitId}
                       onChange={(e) => setFormUnitId(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-800 text-slate-300 px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors"
@@ -541,9 +572,14 @@ export default function UsersPage() {
                 {/* Conditional class field for WALI_KELAS */}
                 {formRole === "WALI_KELAS" && (
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Nama Kelas Bimbingan</label>
+                    <label htmlFor="user-form-class" className="font-semibold text-slate-300 block">
+                      Nama Kelas Bimbingan
+                    </label>
                     <input
+                      id="user-form-class"
+                      name="className"
                       type="text"
+                      required
                       placeholder="Contoh: 6A, RA-A, dll."
                       value={formClass}
                       onChange={(e) => setFormClass(e.target.value)}

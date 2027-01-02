@@ -120,10 +120,11 @@ export default function ChangePasswordModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-slate-400 hover:text-white transition-colors"
+              aria-label="Tutup dialog ganti kata sandi"
+              className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
               disabled={submitting}
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -132,7 +133,7 @@ export default function ChangePasswordModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {forced && (
             <div className="flex items-start gap-2.5 bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl text-xs text-amber-300">
-              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
               <span>
                 Kata sandi Anda baru saja direset oleh Admin. Silakan buat kata sandi pribadi
                 yang baru sebelum melanjutkan ke dashboard.
@@ -141,70 +142,88 @@ export default function ChangePasswordModal({
           )}
 
           {error && (
-            <div className="flex items-start gap-2.5 bg-red-950/45 border border-red-500/35 p-3 rounded-xl text-xs text-red-400">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 bg-red-950/45 border border-red-500/35 p-3 rounded-xl text-xs text-red-400"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="flex items-start gap-2.5 bg-emerald-950/45 border border-emerald-500/35 p-3 rounded-xl text-xs text-emerald-400">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <div
+              role="status"
+              className="flex items-start gap-2.5 bg-emerald-950/45 border border-emerald-500/35 p-3 rounded-xl text-xs text-emerald-400"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{success}</span>
             </div>
           )}
 
           {/* Current Password */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300 block">
+            <label htmlFor="change-current-password" className="text-xs font-semibold text-slate-300 block">
               {forced ? "Kata Sandi Sementara" : "Kata Sandi Saat Ini"}
             </label>
             <div className="relative">
               <input
+                id="change-current-password"
+                name="current-password"
                 type={showCurrent ? "text" : "password"}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Masukkan kata sandi saat ini"
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3.5 pr-10 py-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 disabled={submitting}
+                required
                 autoComplete="current-password"
+                enterKeyHint="next"
               />
               <button
                 type="button"
                 onClick={() => setShowCurrent(!showCurrent)}
-                className="absolute right-3 top-3 text-slate-500 hover:text-white"
-                tabIndex={-1}
+                aria-label={showCurrent ? "Sembunyikan kata sandi saat ini" : "Tampilkan kata sandi saat ini"}
+                aria-pressed={showCurrent}
+                className="absolute right-2 top-2 p-1.5 rounded-md text-slate-500 hover:text-white cursor-pointer"
               >
-                {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showCurrent ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
           </div>
 
           {/* New Password */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300 block">
+            <label htmlFor="change-new-password" className="text-xs font-semibold text-slate-300 block">
               Kata Sandi Baru
             </label>
             <div className="relative">
               <input
+                id="change-new-password"
+                name="new-password"
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimal 8 karakter (huruf & angka)"
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3.5 pr-10 py-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 disabled={submitting}
+                required
+                minLength={8}
+                aria-describedby="change-password-rules"
                 autoComplete="new-password"
+                enterKeyHint="next"
               />
               <button
                 type="button"
                 onClick={() => setShowNew(!showNew)}
-                className="absolute right-3 top-3 text-slate-500 hover:text-white"
-                tabIndex={-1}
+                aria-label={showNew ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"}
+                aria-pressed={showNew}
+                className="absolute right-2 top-2 p-1.5 rounded-md text-slate-500 hover:text-white cursor-pointer"
               >
-                {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showNew ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+            <div id="change-password-rules" className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
               <span className={hasMinLength ? "text-emerald-400" : "text-slate-500"}>
                 {hasMinLength ? "✓" : "•"} Minimal 8 karakter
               </span>
@@ -222,30 +241,40 @@ export default function ChangePasswordModal({
 
           {/* Confirm Password */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300 block">
+            <label htmlFor="change-confirm-password" className="text-xs font-semibold text-slate-300 block">
               Konfirmasi Kata Sandi Baru
             </label>
             <div className="relative">
               <input
+                id="change-confirm-password"
+                name="confirm-password"
                 type={showConfirm ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ulangi kata sandi baru"
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3.5 pr-10 py-2.5 rounded-lg text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 disabled={submitting}
+                required
+                minLength={8}
+                aria-invalid={confirmPassword.length > 0 && !matchesConfirm}
+                aria-describedby={confirmPassword.length > 0 && !matchesConfirm ? "change-confirm-error" : undefined}
                 autoComplete="new-password"
+                enterKeyHint="done"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-3 text-slate-500 hover:text-white"
-                tabIndex={-1}
+                aria-label={showConfirm ? "Sembunyikan konfirmasi kata sandi" : "Tampilkan konfirmasi kata sandi"}
+                aria-pressed={showConfirm}
+                className="absolute right-2 top-2 p-1.5 rounded-md text-slate-500 hover:text-white cursor-pointer"
               >
-                {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showConfirm ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
             {confirmPassword.length > 0 && !matchesConfirm && (
-              <p className="text-[11px] text-rose-400">Konfirmasi kata sandi belum cocok.</p>
+              <p id="change-confirm-error" className="text-[11px] text-rose-400">
+                Konfirmasi kata sandi belum cocok.
+              </p>
             )}
           </div>
 
