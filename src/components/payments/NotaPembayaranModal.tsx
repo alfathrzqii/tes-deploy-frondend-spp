@@ -122,7 +122,7 @@ export default function NotaPembayaranModal({
             <div className="grid grid-cols-12 gap-2">
               <span className="col-span-4 text-slate-400 font-semibold">Telah Diterima Dari</span>
               <span className="col-span-1 text-slate-500">:</span>
-              <span className="col-span-7 font-bold text-white">{student.parent.name}</span>
+              <span className="col-span-7 font-bold text-white">{student.parent?.name || "Wali Murid"}</span>
             </div>
 
             <div className="grid grid-cols-12 gap-2">

@@ -281,17 +281,41 @@ export default function InvoicesPage() {
   const [modalStudentInvoices, setModalStudentInvoices] = useState<Invoice[]>([]);
   const [modalSelectedKeys, setModalSelectedKeys] = useState<string[]>([]);
   const [modalStudentName, setModalStudentName] = useState("");
+  const [modalStudent, setModalStudent] = useState<Invoice["student"] | null>(null);
 
   const openPrintModalForInvoice = async (inv: Invoice) => {
-    setModalStudentName(inv.student.name);
+    setModalStudent(inv.student);
+    setModalStudentName(inv.student?.name || "Siswa");
     try {
       const res = await api.get(`/invoices/student/${inv.student.studentNumber}?year=${inv.year}`);
-      const fetchedInvs: Invoice[] = res.data.data || [];
-      setModalStudentInvoices(fetchedInvs.length > 0 ? fetchedInvs : [inv]);
-      
+      const apiStudent = res.data.student as Partial<Invoice["student"]> | undefined;
+      const resolvedStudent: Invoice["student"] = apiStudent
+        ? {
+            ...inv.student,
+            ...apiStudent,
+            parent: apiStudent.parent ?? inv.student.parent,
+          }
+        : inv.student;
+
+      const rawFetched: Invoice[] = Array.isArray(res.data.data) ? res.data.data : [];
+      const fetchedInvs: Invoice[] = rawFetched.map((item) => ({
+        ...item,
+        student: item.student || resolvedStudent,
+      }));
+
       const targetKey = `${inv.invoiceType}-${inv.month}-${inv.year}`;
+      const hasTarget = fetchedInvs.some(
+        (item) => `${item.invoiceType}-${item.month}-${item.year}` === targetKey
+      );
+      const normalizedInv: Invoice = { ...inv, student: resolvedStudent };
+      const combinedInvs = hasTarget ? fetchedInvs : [normalizedInv, ...fetchedInvs];
+
+      setModalStudent(resolvedStudent);
+      setModalStudentName(resolvedStudent.name || inv.student?.name || "Siswa");
+      setModalStudentInvoices(combinedInvs.length > 0 ? combinedInvs : [normalizedInv]);
+
       const keys: string[] = [targetKey];
-      for (const item of fetchedInvs) {
+      for (const item of combinedInvs) {
         const k = `${item.invoiceType}-${item.month}-${item.year}`;
         if (!keys.includes(k) && keys.length < 4) {
           keys.push(k);
@@ -324,8 +348,18 @@ export default function InvoicesPage() {
       }
     }
 
-    const titleStudent = selectedFourInvoices[0]?.student?.name || modalStudentName || "Siswa";
+    const fallbackStudent = modalStudent || inv?.student;
+    const titleStudent =
+      selectedFourInvoices[0]?.student?.name || fallbackStudent?.name || modalStudentName || "Siswa";
     const slotItems = selectedFourInvoices.map((itemInv) => {
+      const student = itemInv.student || fallbackStudent;
+      const studentNumber = student?.studentNumber || "-";
+      const studentName = student?.name || modalStudentName || "Siswa";
+      const parentName = student?.parent?.name || "Wali Siswa";
+      const parentSignName = student?.parent?.name || "Wali Murid";
+      const className = student?.className || "-";
+      const unitName = student?.schoolUnitId ? getUnitName(student.schoolUnitId) : "-";
+
       const itemTx = itemInv.transactions && itemInv.transactions.length > 0 ? itemInv.transactions[0] : null;
       const isOnline =
         itemTx?.paymentMethod === "MIDTRANS" ||
@@ -350,15 +384,15 @@ export default function InvoicesPage() {
           : `${getInvoiceTypeName(itemInv.invoiceType)} - Tahun ${itemInv.year}`;
 
       return {
-        receiptNo: `KW-${itemInv.id}-${itemInv.student.studentNumber}`,
+        receiptNo: `KW-${itemInv.id ?? "NEW"}-${studentNumber}`,
         dateStr: itemDateStr,
         isPaid: itemInv.status === "PAID",
-        parentName: itemInv.student.parent?.name || "Wali Siswa",
-        parentSignName: itemInv.student.parent?.name || "Wali Murid",
-        studentName: itemInv.student.name,
-        studentNumber: itemInv.student.studentNumber,
-        className: itemInv.student.className,
-        unitName: getUnitName(itemInv.student.schoolUnitId),
+        parentName,
+        parentSignName,
+        studentName,
+        studentNumber,
+        className,
+        unitName,
         periodDesc,
         paymentMethodLabel: itemMethod,
         amount: itemInv.amount,
