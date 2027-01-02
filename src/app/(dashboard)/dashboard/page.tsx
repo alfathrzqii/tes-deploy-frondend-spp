@@ -950,10 +950,10 @@ export default function DashboardPage() {
                         </div>
 
                         <progress
-                          value={devPercentage}
+                          value={Math.min(100, Math.max(0, devPercentage))}
                           max={100}
                           aria-label={`Progres cicilan uang pengembangan ${child.name}: ${devPercentage}%`}
-                          className="sikuat-progress h-2 w-full border border-slate-900"
+                          className="sikuat-progress h-2.5 w-full"
                         />
 
                         <div className="flex justify-between text-[9px] font-bold text-slate-500">

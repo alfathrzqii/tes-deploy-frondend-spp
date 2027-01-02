@@ -398,11 +398,10 @@ export default function ClassRecapPage() {
                           </span>
                           {row.unpaidStudentsCount > 0 && (
                             <progress
-                              value={Math.round(unpaidRatio)}
+                              value={Math.min(100, Math.max(0, Math.round(unpaidRatio)))}
                               max={100}
                               aria-label={`Rasio siswa menunggak Kelas ${row.className}: ${Math.round(unpaidRatio)}%`}
-                              style={{ "--progress-fill": "#f43f5e" } as React.CSSProperties}
-                              className="sikuat-progress w-24 h-1.5"
+                              className="sikuat-progress sikuat-progress-danger w-24 h-2"
                             />
                           )}
                         </div>

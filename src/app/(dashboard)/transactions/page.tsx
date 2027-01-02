@@ -663,8 +663,8 @@ export default function TransactionsPage() {
                   onClick={() => handleSelectPeriodPreset(preset.mode)}
                   className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-indigo-600/20 border-indigo-500/60 text-indigo-300 shadow-sm"
-                      : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                      ? "bg-indigo-100 border-indigo-300 text-indigo-700 shadow-xs dark:bg-indigo-600/20 dark:border-indigo-500/60 dark:text-indigo-300 dark:shadow-sm"
+                      : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 dark:hover:text-slate-200"
                   }`}
                 >
                   {preset.label}

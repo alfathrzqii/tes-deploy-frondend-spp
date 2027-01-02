@@ -108,23 +108,23 @@ html:not(.dark) .bg-red-500 .text-white,
 html:not(.dark) .bg-amber-500 .text-white,
 html:not(.dark) .bg-amber-600 .text-white,
 html:not(.dark) .bg-violet-600 .text-white,
-html:not(.dark) [class*="from-indigo-"].bg-gradient-to-tr .text-white,
-html:not(.dark) [class*="from-indigo-"].bg-gradient-to-r .text-white,
+html:not(.dark) .bg-gradient-to-tr.text-white,
+html:not(.dark) .bg-gradient-to-r.text-white,
 html:not(.dark) .bg-indigo-600 *,
 html:not(.dark) .bg-indigo-650 *,
 html:not(.dark) .bg-indigo-500 *,
 html:not(.dark) .bg-emerald-500 *,
 html:not(.dark) .bg-emerald-600 *,
-html:not(.dark) [class*="from-indigo-"].bg-gradient-to-tr *,
-html:not(.dark) [class*="from-indigo-"].bg-gradient-to-r * {
+html:not(.dark) .bg-gradient-to-tr.text-white *,
+html:not(.dark) .bg-gradient-to-r.text-white * {
   color: #ffffff !important;
 }
 
-/* Ensure background gradients don't overlap awkwardly in light mode */
-html:not(.dark) .bg-indigo-600\/5,
-html:not(.dark) .bg-violet-600\/5,
-html:not(.dark) .bg-indigo-500\/10,
-html:not(.dark) .bg-violet-600\/10 {
+/* Soften decorative ambient glow blobs in light mode without fading interactive badges or nav links */
+html:not(.dark) .pointer-events-none.bg-indigo-600\/5,
+html:not(.dark) .pointer-events-none.bg-violet-600\/5,
+html:not(.dark) .pointer-events-none.bg-indigo-500\/10,
+html:not(.dark) .pointer-events-none.bg-violet-600\/10 {
   opacity: 0.25;
 }
 
@@ -196,25 +196,61 @@ dialog.sikuat-dialog::backdrop {
 
 /* Native <progress> custom cross-browser styling (separate vendor rules per spec) */
 progress.sikuat-progress {
+  display: block;
+  -webkit-appearance: none;
   appearance: none;
-  border: 0 solid;
+  border: 1px solid #94a3b8;
   border-radius: 9999px;
-  overflow: clip;
-  background: var(--progress-track, var(--color-slate-950));
+  overflow: hidden;
+  background-color: #e2e8f0;
 }
 
 progress.sikuat-progress::-webkit-progress-bar {
-  background: transparent;
+  background-color: #e2e8f0;
+  border-radius: 9999px;
 }
 
 progress.sikuat-progress::-webkit-progress-value {
-  background: var(--progress-fill, linear-gradient(to right, #10b981, #6366f1));
+  background: linear-gradient(to right, #047857, #4338ca);
   border-radius: 9999px;
 }
 
 progress.sikuat-progress::-moz-progress-bar {
-  background: var(--progress-fill, linear-gradient(to right, #10b981, #6366f1));
+  background: linear-gradient(to right, #047857, #4338ca);
   border-radius: 9999px;
+}
+
+progress.sikuat-progress.sikuat-progress-danger::-webkit-progress-value {
+  background: #e11d48;
+}
+
+progress.sikuat-progress.sikuat-progress-danger::-moz-progress-bar {
+  background: #e11d48;
+}
+
+html.dark progress.sikuat-progress {
+  border-color: #475569;
+  background-color: #334155;
+}
+
+html.dark progress.sikuat-progress::-webkit-progress-bar {
+  background-color: #334155;
+}
+
+html.dark progress.sikuat-progress::-webkit-progress-value {
+  background: linear-gradient(to right, #34d399, #818cf8);
+}
+
+html.dark progress.sikuat-progress::-moz-progress-bar {
+  background: linear-gradient(to right, #34d399, #818cf8);
+}
+
+html.dark progress.sikuat-progress.sikuat-progress-danger::-webkit-progress-value {
+  background: #fb7185;
+}
+
+html.dark progress.sikuat-progress.sikuat-progress-danger::-moz-progress-bar {
+  background: #fb7185;
 }
 
 /* Subtle entry animations (opt-in only when user has no reduced-motion preference) */

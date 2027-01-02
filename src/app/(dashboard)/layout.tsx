@@ -230,20 +230,20 @@ export default function DashboardLayout() {
                   aria-current={isActive ? "page" : undefined}
                   className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-all group ${
                     isActive
-                      ? "bg-gradient-to-r from-indigo-500/15 to-violet-500/5 text-indigo-400 border border-indigo-500/20 shadow-inner"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800/35 border border-transparent"
+                      ? "bg-indigo-100 text-indigo-700 border border-indigo-300 font-semibold shadow-xs dark:bg-gradient-to-r dark:from-indigo-500/20 dark:to-violet-500/10 dark:text-indigo-300 dark:border-indigo-500/30 dark:shadow-inner"
+                      : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/35 border border-transparent dark:hover:text-white"
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon
                       aria-hidden="true"
                       className={`w-4 h-4 transition-transform group-hover:scale-110 ${
-                        isActive ? "text-indigo-400" : "text-slate-400 group-hover:text-slate-300"
+                        isActive ? "text-indigo-700 dark:text-indigo-300" : "text-slate-400 group-hover:text-slate-200"
                       }`}
                     />
                     <span>{item.name}</span>
                   </div>
-                  {isActive && <ChevronRight className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />}
+                  {isActive && <ChevronRight className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" aria-hidden="true" />}
                 </Link>
               );
             })}
@@ -305,7 +305,7 @@ export default function DashboardLayout() {
                 mobileMenuBtnRef.current?.focus();
               }}
               aria-label="Tutup menu navigasi"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 dark:hover:text-white cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -323,15 +323,18 @@ export default function DashboardLayout() {
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     isActive
-                      ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+                      ? "bg-indigo-100 text-indigo-700 border border-indigo-300 font-semibold shadow-xs dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30"
+                      : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent dark:hover:text-white"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className="w-4 h-4" aria-hidden="true" />
+                    <Icon
+                      className={`w-4 h-4 ${isActive ? "text-indigo-700 dark:text-indigo-300" : ""}`}
+                      aria-hidden="true"
+                    />
                     <span>{item.name}</span>
                   </div>
-                  {isActive && <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                  {isActive && <ChevronRight className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" aria-hidden="true" />}
                 </Link>
               );
             })}
@@ -362,7 +365,7 @@ export default function DashboardLayout() {
                 aria-label="Buka menu navigasi"
                 aria-expanded={sidebarOpen}
                 aria-controls="mobile-sidebar"
-                className="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors cursor-pointer"
+                className="lg:hidden p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>

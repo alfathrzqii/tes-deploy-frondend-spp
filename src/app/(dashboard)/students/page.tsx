@@ -933,7 +933,7 @@ export default function StudentsPage() {
             setActiveTab(nextTab);
             document.getElementById(`students-tab-${nextTab}`)?.focus();
           }}
-          className="flex border-b border-slate-800 gap-6 text-xs font-semibold overflow-x-auto whitespace-nowrap"
+          className="flex border-b border-slate-800 gap-2 text-xs font-semibold overflow-x-auto whitespace-nowrap"
         >
           <button
             id="students-tab-active"
@@ -942,10 +942,10 @@ export default function StudentsPage() {
             aria-selected={activeTab === "active"}
             tabIndex={activeTab === "active" ? 0 : -1}
             onClick={() => setActiveTab("active")}
-            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer shrink-0 ${
+            className={`px-3 py-2.5 rounded-t-lg border-b-2 transition-all cursor-pointer shrink-0 ${
               activeTab === "active"
-                ? "border-indigo-500 text-indigo-400 font-bold"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-600 bg-indigo-100/70 text-indigo-700 font-bold dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300"
+                : "border-transparent text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
             }`}
           >
             Siswa Aktif
@@ -957,10 +957,10 @@ export default function StudentsPage() {
             aria-selected={activeTab === "ppdb"}
             tabIndex={activeTab === "ppdb" ? 0 : -1}
             onClick={() => setActiveTab("ppdb")}
-            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer shrink-0 ${
+            className={`px-3 py-2.5 rounded-t-lg border-b-2 transition-all cursor-pointer shrink-0 ${
               activeTab === "ppdb"
-                ? "border-indigo-500 text-indigo-400 font-bold"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-600 bg-indigo-100/70 text-indigo-700 font-bold dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300"
+                : "border-transparent text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
             }`}
           >
             Calon Siswa (PPDB)
@@ -972,10 +972,10 @@ export default function StudentsPage() {
             aria-selected={activeTab === "canceled"}
             tabIndex={activeTab === "canceled" ? 0 : -1}
             onClick={() => setActiveTab("canceled")}
-            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer shrink-0 ${
+            className={`px-3 py-2.5 rounded-t-lg border-b-2 transition-all cursor-pointer shrink-0 ${
               activeTab === "canceled"
-                ? "border-indigo-500 text-indigo-400 font-bold"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-600 bg-indigo-100/70 text-indigo-700 font-bold dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300"
+                : "border-transparent text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
             }`}
           >
             Siswa Batal / Gagal Bayar

@@ -651,7 +651,7 @@ export default function SppTariffsPage() {
           setSuccessMsg(null);
           document.getElementById(`tariffs-tab-${nextTab}`)?.focus();
         }}
-        className="flex border-b border-slate-800/80 gap-6 overflow-x-auto whitespace-nowrap"
+        className="flex border-b border-slate-800/80 gap-2 overflow-x-auto whitespace-nowrap"
       >
         <button
           id="tariffs-tab-spp"
@@ -664,16 +664,16 @@ export default function SppTariffsPage() {
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "spp"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
           <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           Tarif Utama (SPP & Uang Gedung)
           {activeTab === "spp" && (
-            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
         <button
@@ -687,16 +687,16 @@ export default function SppTariffsPage() {
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "extra"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
           <Layers className="w-3.5 h-3.5" aria-hidden="true" />
           Tarif Ekstra & Peralatan (KB & RA)
           {activeTab === "extra" && (
-            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
         <button
@@ -710,16 +710,16 @@ export default function SppTariffsPage() {
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "sd-extra"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           Eskul SD (Opsional)
           {activeTab === "sd-extra" && (
-            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
         <button
@@ -733,16 +733,16 @@ export default function SppTariffsPage() {
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`px-3 py-2.5 text-xs font-bold transition-all relative flex items-center gap-2 rounded-t-lg cursor-pointer shrink-0 ${
             activeTab === "fullday"
-              ? "text-indigo-400"
-              : "text-slate-400 hover:text-slate-200"
+              ? "text-indigo-700 bg-indigo-100/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+              : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/25 dark:hover:text-slate-200"
           }`}
         >
           <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
           Fullday (KB & RA)
           {activeTab === "fullday" && (
-            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-600 dark:border-indigo-400" aria-hidden="true"></span>
           )}
         </button>
       </div>
