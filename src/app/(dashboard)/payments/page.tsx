@@ -360,7 +360,7 @@ export default function PaymentsPage() {
 
     printOfficialReceipt({
       receiptNo: `KW-${receiptData.year || 2026}-${receiptData.id || receiptData.invoiceId || "-"}`,
-      payerName: foundStudent.parent.name,
+      payerName: foundStudent.parent?.name || "Wali Murid",
       studentName: foundStudent.name,
       studentNis: foundStudent.studentNumber,
       unitAndClass: `Unit ${getUnitName(foundStudent.schoolUnitId)} • Kelas ${foundStudent.className}`,

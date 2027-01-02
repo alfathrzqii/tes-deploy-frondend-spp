@@ -15,25 +15,105 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
+const PRINT_IFRAME_ID = "sikuat-print-frame";
+
 /**
- * Renders a complete HTML document into a new print window using DOMParser + replaceChildren()
- * instead of deprecated `document.write()` or inline `<script>` tags.
+ * Prints a self-contained HTML document via a hidden same-origin `<iframe srcdoc>`.
+ *
+ * Benefits over `window.open("", "_blank")`:
+ * - Immune to browser pop-up blockers on desktop and mobile.
+ * - Avoids deprecated `document.write()`, inline `<script>`, and background-tab
+ *   `requestAnimationFrame` throttling.
+ * - Falls back to opening a Blob URL in a new tab if iframe printing fails.
  */
-function openHtmlPrintWindow(htmlDocument: string): void {
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) return;
-  printWindow.opener = null;
+function printHtmlDocument(htmlDocument: string, documentTitle?: string): void {
+  if (typeof document === "undefined") return;
 
-  const parsed = new DOMParser().parseFromString(htmlDocument, "text/html");
-  const importedRoot = printWindow.document.importNode(parsed.documentElement, true);
-  printWindow.document.replaceChildren(importedRoot);
+  document.getElementById(PRINT_IFRAME_ID)?.remove();
 
-  printWindow.focus();
-  printWindow.requestAnimationFrame(() => {
-    printWindow.requestAnimationFrame(() => {
-      printWindow.print();
-    });
-  });
+  const iframe = document.createElement("iframe");
+  iframe.id = PRINT_IFRAME_ID;
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.tabIndex = -1;
+  // Keep off-screen with real A4 dimensions (avoid `display: none`, which breaks Safari/Firefox print layout)
+  iframe.style.position = "fixed";
+  iframe.style.left = "-9999px";
+  iframe.style.top = "0";
+  iframe.style.width = "210mm";
+  iframe.style.height = "297mm";
+  iframe.style.border = "0";
+  iframe.style.opacity = "0";
+  iframe.style.pointerEvents = "none";
+
+  const previousTitle = document.title;
+  let cleanedUp = false;
+  let printed = false;
+  let fallbackTimer: number | undefined;
+
+  const restoreTitle = () => {
+    if (documentTitle && document.title === documentTitle) {
+      document.title = previousTitle;
+    }
+  };
+
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    if (fallbackTimer !== undefined) {
+      window.clearTimeout(fallbackTimer);
+    }
+    window.removeEventListener("afterprint", cleanup);
+    window.removeEventListener("focus", restoreTitle);
+    restoreTitle();
+    iframe.remove();
+  };
+
+  const fallbackOpenBlob = () => {
+    cleanup();
+    const blob = new Blob([htmlDocument], { type: "text/html;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
+    const win = window.open(blobUrl, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    if (!win) {
+      window.alert(
+        "Browser memblokir jendela cetak. Izinkan pop-up untuk situs ini atau coba lagi."
+      );
+    }
+  };
+
+  iframe.addEventListener(
+    "load",
+    () => {
+      if (printed) return;
+      printed = true;
+
+      const win = iframe.contentWindow;
+      if (!win) {
+        fallbackOpenBlob();
+        return;
+      }
+
+      if (documentTitle) {
+        document.title = documentTitle;
+      }
+
+      win.addEventListener("afterprint", cleanup, { once: true });
+      window.addEventListener("afterprint", cleanup, { once: true });
+      window.addEventListener("focus", restoreTitle, { once: true });
+      fallbackTimer = window.setTimeout(cleanup, 60_000);
+
+      try {
+        win.focus();
+        win.print();
+      } catch {
+        fallbackOpenBlob();
+      }
+    },
+    { once: true }
+  );
+
+  iframe.srcdoc = htmlDocument;
+  document.body.appendChild(iframe);
 }
 
 export interface A4ReceiptSlotItem {
@@ -52,10 +132,10 @@ export interface A4ReceiptSlotItem {
   cashierName: string;
 }
 
-export function printA4FourSlotReceipt(
+export function buildA4FourSlotReceiptHtml(
   documentTitle: string,
   items: A4ReceiptSlotItem[]
-): void {
+): string {
   const selectedFour = items.slice(0, 4);
   const slotsHtml = Array.from({ length: 4 })
     .map((_, slotIdx) => {
@@ -151,7 +231,7 @@ export function printA4FourSlotReceipt(
     })
     .join("");
 
-  openHtmlPrintWindow(`<!DOCTYPE html>
+  return `<!DOCTYPE html>
     <html lang="id">
       <head>
         <meta charset="UTF-8" />
@@ -336,8 +416,14 @@ export function printA4FourSlotReceipt(
           ${slotsHtml}
         </div>
       </body>
-    </html>
-  `);
+    </html>`;
+}
+
+export function printA4FourSlotReceipt(
+  documentTitle: string,
+  items: A4ReceiptSlotItem[]
+): void {
+  printHtmlDocument(buildA4FourSlotReceiptHtml(documentTitle, items), documentTitle);
 }
 
 export interface SingleReceiptParams {
@@ -698,10 +784,11 @@ export function buildOfficialReceiptHtml(params: SingleReceiptParams): string {
 }
 
 export function printOfficialReceipt(params: SingleReceiptParams): void {
-  openHtmlPrintWindow(buildOfficialReceiptHtml(params));
+  const title = `Kwitansi Pembayaran Resmi - ${params.studentName} (${params.receiptNo})`;
+  printHtmlDocument(buildOfficialReceiptHtml(params), title);
 }
 
-export function printBatchReceipt(params: BatchReceiptParams): void {
+export function buildBatchReceiptHtml(params: BatchReceiptParams): string {
   const dateNow = params.dateStr || new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -732,7 +819,7 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
     )
     .join("");
 
-  openHtmlPrintWindow(`<!DOCTYPE html>
+  return `<!DOCTYPE html>
     <html lang="id">
       <head>
         <meta charset="UTF-8" />
@@ -831,6 +918,10 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
           </div>
         </div>
       </body>
-    </html>
-  `);
+    </html>`;
+}
+
+export function printBatchReceipt(params: BatchReceiptParams): void {
+  const title = `Kwitansi Pembayaran Resmi - ${params.studentName} (${params.receiptNo})`;
+  printHtmlDocument(buildBatchReceiptHtml(params), title);
 }
