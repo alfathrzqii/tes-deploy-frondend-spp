@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import React, { Suspense, lazy, useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import RouteGuard from "./components/RouteGuard";
 
 const LoginPage = lazy(() => import("./app/login/page"));
@@ -22,10 +22,44 @@ const SUPER_ADMIN_ONLY = ["SUPER_ADMIN"] as const;
 const ADMIN_ROLES = ["SUPER_ADMIN", "UNIT_ADMIN"] as const;
 const STAFF_ROLES = ["SUPER_ADMIN", "UNIT_ADMIN", "WALI_KELAS"] as const;
 
+const ROUTE_TITLES: Record<string, string> = {
+  "/login": "Masuk | SIKUAT",
+  "/cek-tagihan": "Cek Tagihan SPP | SIKUAT",
+  "/dashboard": "Dashboard | SIKUAT",
+  "/categories": "Kategori Keuangan | SIKUAT",
+  "/spp-tariffs": "Master Tarif SPP | SIKUAT",
+  "/students": "Daftar Siswa | SIKUAT",
+  "/payments": "Kasir Pembayaran | SIKUAT",
+  "/invoices": "Daftar Tagihan & Invoice | SIKUAT",
+  "/unpaid": "Laporan Tunggakan | SIKUAT",
+  "/class-recap": "Rekap Kelas | SIKUAT",
+  "/transactions": "Jurnal Buku Kas | SIKUAT",
+  "/users": "Manajemen Pengguna | SIKUAT",
+  "/activity-logs": "Log Aktivitas | SIKUAT",
+};
+
+function RouteTitleManager() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title =
+      ROUTE_TITLES[pathname] || "SIKUAT - Sistem Informasi Keuangan Al Uswah Terpadu";
+  }, [pathname]);
+
+  return null;
+}
+
 function PageLoadingFallback() {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-slate-100 gap-3">
-      <div className="w-10 h-10 rounded-full border-2 border-slate-800 border-t-indigo-500 animate-spin" />
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-slate-100 gap-3"
+    >
+      <div
+        className="w-10 h-10 rounded-full border-2 border-slate-800 border-t-indigo-500 animate-spin"
+        aria-hidden="true"
+      />
       <p className="text-xs text-slate-400 font-medium">Memuat halaman...</p>
     </div>
   );
@@ -34,6 +68,7 @@ function PageLoadingFallback() {
 export default function App() {
   return (
     <Router>
+      <RouteTitleManager />
       <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
           {/* Public Routes */}

@@ -406,15 +406,21 @@ export default function InvoicesPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-emerald-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-emerald-400"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -439,11 +445,15 @@ export default function InvoicesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {/* Search bar */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Cari Siswa</label>
+            <label htmlFor="inv-filter-search" className="font-semibold text-slate-400 block">
+              Cari Siswa
+            </label>
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-650" />
+              <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-650" aria-hidden="true" />
               <input
-                type="text"
+                id="inv-filter-search"
+                type="search"
+                enterKeyHint="search"
                 placeholder="Nama / NIS..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -454,8 +464,11 @@ export default function InvoicesPage() {
 
           {/* Invoice Type selection */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Jenis Tagihan</label>
+            <label htmlFor="inv-filter-type" className="font-semibold text-slate-400 block">
+              Jenis Tagihan
+            </label>
             <select
+              id="inv-filter-type"
               value={invoiceType}
               onChange={(e) => setInvoiceType(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -474,8 +487,11 @@ export default function InvoicesPage() {
           {/* Unit selection */}
           {!isUnitAdmin && (
             <div className="space-y-1.5">
-              <label className="font-semibold text-slate-400 block">Unit Sekolah</label>
+              <label htmlFor="inv-filter-unit" className="font-semibold text-slate-400 block">
+                Unit Sekolah
+              </label>
               <select
+                id="inv-filter-unit"
                 value={schoolUnitId}
                 onChange={(e) => setSchoolUnitId(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -492,8 +508,11 @@ export default function InvoicesPage() {
 
           {/* Month Selection */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Bulan</label>
+            <label htmlFor="inv-filter-month" className="font-semibold text-slate-400 block">
+              Bulan
+            </label>
             <select
+              id="inv-filter-month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -509,9 +528,13 @@ export default function InvoicesPage() {
 
           {/* Year field */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Tahun Kalender</label>
+            <label htmlFor="inv-filter-year" className="font-semibold text-slate-400 block">
+              Tahun Kalender
+            </label>
             <input
+              id="inv-filter-year"
               type="number"
+              inputMode="numeric"
               min="2000"
               max="9999"
               value={year}
@@ -522,8 +545,11 @@ export default function InvoicesPage() {
 
           {/* Status Selection */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-400 block">Status Bayar</label>
+            <label htmlFor="inv-filter-status" className="font-semibold text-slate-400 block">
+              Status Bayar
+            </label>
             <select
+              id="inv-filter-status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"

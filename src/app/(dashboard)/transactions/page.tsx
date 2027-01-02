@@ -547,15 +547,21 @@ export default function TransactionsPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -672,8 +678,11 @@ export default function TransactionsPage() {
           {/* Unit selection (Only for SUPER_ADMIN) */}
           {!isUnitAdmin && (
             <div className="space-y-1">
-              <label className="font-medium text-slate-400 block">Unit Sekolah</label>
+              <label htmlFor="tx-filter-unit" className="font-medium text-slate-400 block">
+                Unit Sekolah
+              </label>
               <select
+                id="tx-filter-unit"
                 value={draftFilters.unitId}
                 onChange={(e) =>
                   setDraftFilters((prev) => ({ ...prev, unitId: e.target.value }))
@@ -692,8 +701,11 @@ export default function TransactionsPage() {
 
           {/* Type selection */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block">Tipe Jurnal</label>
+            <label htmlFor="tx-filter-type" className="font-medium text-slate-400 block">
+              Tipe Jurnal
+            </label>
             <select
+              id="tx-filter-type"
               value={draftFilters.type}
               onChange={(e) =>
                 setDraftFilters((prev) => ({
@@ -712,8 +724,11 @@ export default function TransactionsPage() {
 
           {/* Category / Sumber Dana selection */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block">Kategori / Sumber Dana</label>
+            <label htmlFor="tx-filter-category" className="font-medium text-slate-400 block">
+              Kategori / Sumber Dana
+            </label>
             <select
+              id="tx-filter-category"
               value={draftFilters.categoryId}
               onChange={(e) =>
                 setDraftFilters((prev) => ({ ...prev, categoryId: e.target.value }))
@@ -735,8 +750,11 @@ export default function TransactionsPage() {
 
           {/* Payment Method selection */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block">Metode Pembayaran</label>
+            <label htmlFor="tx-filter-method" className="font-medium text-slate-400 block">
+              Metode Pembayaran
+            </label>
             <select
+              id="tx-filter-method"
               value={draftFilters.method}
               onChange={(e) =>
                 setDraftFilters((prev) => ({ ...prev, method: e.target.value }))
@@ -751,10 +769,11 @@ export default function TransactionsPage() {
 
           {/* Start Date */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" /> Tanggal Mulai
+            <label htmlFor="tx-filter-start-date" className="font-medium text-slate-400 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Tanggal Mulai
             </label>
             <input
+              id="tx-filter-start-date"
               type="date"
               value={draftFilters.startDate}
               onChange={(e) =>
@@ -771,10 +790,11 @@ export default function TransactionsPage() {
 
           {/* End Date */}
           <div className="space-y-1">
-            <label className="font-medium text-slate-400 block flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" /> Tanggal Selesai
+            <label htmlFor="tx-filter-end-date" className="font-medium text-slate-400 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Tanggal Selesai
             </label>
             <input
+              id="tx-filter-end-date"
               type="date"
               value={draftFilters.endDate}
               onChange={(e) =>

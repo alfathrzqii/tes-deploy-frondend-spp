@@ -353,8 +353,11 @@ _Sistem Keuangan Sekolah_`;
 
       {/* Alerts */}
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -422,11 +425,14 @@ _Sistem Keuangan Sekolah_`;
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             {/* Jenis Tagihan Dropdown */}
             <div className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="text-[11px] text-slate-300 font-semibold">Jenis Tagihan:</span>
+              <Layers className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+              <label htmlFor="unpaid-filter-type" className="text-[11px] text-slate-300 font-semibold">
+                Jenis Tagihan:
+              </label>
             </div>
 
             <select
+              id="unpaid-filter-type"
               value={filterInvoiceType}
               onChange={(e) => setFilterInvoiceType(e.target.value)}
               className="bg-indigo-950/40 border border-indigo-500/40 text-indigo-300 font-semibold px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-400 transition-colors cursor-pointer"
@@ -441,8 +447,11 @@ _Sistem Keuangan Sekolah_`;
             {/* Month selector only for monthly bills (SPP / Fullday) */}
             {isDraftMonthlyType ? (
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-400">Hingga:</span>
+                <label htmlFor="unpaid-filter-month" className="text-[11px] text-slate-400">
+                  Hingga:
+                </label>
                 <select
+                  id="unpaid-filter-month"
                   value={filterMonth}
                   onChange={(e) => setFilterMonth(Number(e.target.value))}
                   className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
@@ -456,16 +465,20 @@ _Sistem Keuangan Sekolah_`;
               </div>
             ) : (
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-800/40 px-2.5 py-1 rounded-md border border-slate-800">
-                <Sparkles className="w-3 h-3 text-amber-400" />
+                <Sparkles className="w-3 h-3 text-amber-400" aria-hidden="true" />
                 <span>Tagihan Berkala / Tahunan</span>
               </div>
             )}
 
             {/* Year selector */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-slate-400">Tahun:</span>
+              <label htmlFor="unpaid-filter-year" className="text-[11px] text-slate-400">
+                Tahun:
+              </label>
               <input
+                id="unpaid-filter-year"
                 type="number"
+                inputMode="numeric"
                 min="2000"
                 max="9999"
                 value={filterYear}
@@ -478,13 +491,14 @@ _Sistem Keuangan Sekolah_`;
           {/* School unit / class filters */}
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
             <div className="flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-slate-500" />
+              <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
               <span className="text-[11px] text-slate-400">Filter Data:</span>
             </div>
 
             {/* Unit selection (Hidden for unit admin & homeroom teachers) */}
             {!isUnitAdmin && !isWaliKelas && (
               <select
+                aria-label="Filter unit sekolah"
                 value={filterUnitId}
                 onChange={(e) => {
                   setFilterUnitId(e.target.value);
@@ -504,6 +518,7 @@ _Sistem Keuangan Sekolah_`;
             {/* Class query dropdown (Hidden for Homeroom teacher bimbingan) */}
             {!isWaliKelas && (
               <select
+                aria-label="Filter kelas"
                 value={filterClass}
                 onChange={(e) => setFilterClass(e.target.value)}
                 className="bg-slate-950 border border-slate-800 text-white px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors max-w-[180px]"

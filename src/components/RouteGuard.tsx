@@ -63,8 +63,12 @@ export default function RouteGuard({ children, allowedRoles }: RouteGuardProps) 
   // Block children synchronously while checking auth, unauthenticated, or lacking required role
   if (loading || ((!isAuthenticated || !user) && pathname !== "/login") || isUnauthorizedRole) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-slate-100">
-        <div className="relative flex items-center justify-center">
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-slate-100"
+      >
+        <div className="relative flex items-center justify-center" aria-hidden="true">
           {/* Animated pulsing outer rings */}
           <div className="absolute w-24 h-24 rounded-full border border-indigo-500/35 animate-ping duration-1000"></div>
           <div className="absolute w-16 h-16 rounded-full border border-indigo-500/20 animate-pulse"></div>

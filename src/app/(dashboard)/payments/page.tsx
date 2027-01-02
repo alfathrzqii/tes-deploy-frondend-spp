@@ -627,25 +627,32 @@ export default function PaymentsPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center justify-between bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400">
+        <div
+          role="status"
+          className="flex items-center justify-between bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400"
+        >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
           {receiptData && (
             <button
+              type="button"
               onClick={() => setShowReceiptModal(true)}
               className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold rounded text-[11px] border border-emerald-500/30 transition-all cursor-pointer flex items-center gap-1.5"
             >
-              <Receipt className="w-3.5 h-3.5" /> Lihat Nota Pembayaran
+              <Receipt className="w-3.5 h-3.5" aria-hidden="true" /> Lihat Nota Pembayaran
             </button>
           )}
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -667,9 +674,15 @@ export default function PaymentsPage() {
 
             <form onSubmit={handleSearchStudent} className="flex gap-3">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+                <label htmlFor="payments-nis-search" className="visually-hidden">
+                  Nomor Induk Siswa (NIS)
+                </label>
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" aria-hidden="true" />
                 <input
-                  type="text"
+                  id="payments-nis-search"
+                  type="search"
+                  enterKeyHint="search"
+                  spellCheck={false}
                   placeholder="Masukkan Nomor Induk Siswa (NIS)..."
                   value={nisQuery}
                   onChange={(e) => setNisQuery(e.target.value)}
@@ -753,8 +766,11 @@ export default function PaymentsPage() {
               <form onSubmit={handleProcessPayment} className="space-y-4 text-xs">
                 {/* Select Invoice Type */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Jenis Pembayaran</label>
+                  <label htmlFor="payments-invoice-type" className="font-semibold text-slate-300 block">
+                    Jenis Pembayaran
+                  </label>
                   <select
+                    id="payments-invoice-type"
                     value={invoiceType}
                     onChange={(e) => setInvoiceType(e.target.value as any)}
                     className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
@@ -773,8 +789,11 @@ export default function PaymentsPage() {
                 {invoiceType === "SPP" || invoiceType === "FULLDAY" ? (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">Bulan SPP</label>
+                      <label htmlFor="payments-month" className="font-semibold text-slate-300 block">
+                        Bulan SPP
+                      </label>
                       <select
+                        id="payments-month"
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(Number(e.target.value))}
                         className="w-full bg-slate-950 border border-slate-800 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
@@ -788,9 +807,13 @@ export default function PaymentsPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="font-semibold text-slate-300">Tahun SPP</label>
+                      <label htmlFor="payments-year-monthly" className="font-semibold text-slate-300 block">
+                        Tahun SPP
+                      </label>
                       <input
+                        id="payments-year-monthly"
                         type="number"
+                        inputMode="numeric"
                         min="2000"
                         max="9999"
                         value={selectedYear}
@@ -801,9 +824,13 @@ export default function PaymentsPage() {
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-300">Tahun Periode/Angkatan</label>
+                    <label htmlFor="payments-year-annual" className="font-semibold text-slate-300 block">
+                      Tahun Periode/Angkatan
+                    </label>
                     <input
+                      id="payments-year-annual"
                       type="number"
+                      inputMode="numeric"
                       min="2000"
                       max="9999"
                       value={selectedYear}
@@ -897,11 +924,12 @@ export default function PaymentsPage() {
                 </div>
 
                 {/* Payment Method selector */}
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">Metode Pembayaran</label>
+                <fieldset className="space-y-1.5">
+                  <legend className="font-semibold text-slate-300">Metode Pembayaran</legend>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
+                      aria-pressed={offlinePaymentMethod === "CASH"}
                       onClick={() => setOfflinePaymentMethod("CASH")}
                       className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
                         offlinePaymentMethod === "CASH"
@@ -913,6 +941,7 @@ export default function PaymentsPage() {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={offlinePaymentMethod === "TRANSFER"}
                       onClick={() => setOfflinePaymentMethod("TRANSFER")}
                       className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
                         offlinePaymentMethod === "TRANSFER"
@@ -923,15 +952,18 @@ export default function PaymentsPage() {
                       <span>🏦 Transfer Bank (TF Manual)</span>
                     </button>
                   </div>
-                </div>
+                </fieldset>
 
                 {/* Amount input field */}
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-300">
+                  <label htmlFor="payments-amount-input" className="font-semibold text-slate-300 block">
                     {offlinePaymentMethod === "TRANSFER" ? "Nominal Transfer Terverifikasi (IDR)" : "Nominal Uang Tunai Diterima (IDR)"}
                   </label>
                   <input
+                    id="payments-amount-input"
                     type="number"
+                    inputMode="numeric"
+                    min="1"
                     placeholder="Masukkan nominal bayar..."
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}

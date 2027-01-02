@@ -132,57 +132,70 @@ export default function ActivityLogsPage() {
 
         {/* Error Alert */}
         {error && (
-          <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Filters and search area */}
-        <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
-          {/* Search Form */}
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
-            <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
-            <input
-              type="text"
-              placeholder="Cari berdasarkan tindakan, nama, email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
-            >
-              Cari
-            </button>
-          </form>
+        <search className="block bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl backdrop-blur-md">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            {/* Search Form */}
+            <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
+              <label htmlFor="activity-logs-search" className="visually-hidden">
+                Cari log aktivitas
+              </label>
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" aria-hidden="true" />
+              <input
+                id="activity-logs-search"
+                type="search"
+                enterKeyHint="search"
+                placeholder="Cari berdasarkan tindakan, nama, email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
+              />
+              <button
+                type="submit"
+                className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
+              >
+                Cari
+              </button>
+            </form>
 
-          {/* Action Filter */}
-          <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] font-medium text-slate-400">Filter Tipe Aksi:</span>
-            <select
-              value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
-            >
-              <option value="">Semua Aksi</option>
-              <option value="CREATE_TRANSACTION">Create Transaksi</option>
-              <option value="UPDATE_TRANSACTION">Update Transaksi</option>
-              <option value="DELETE_TRANSACTION">Delete Transaksi</option>
-              <option value="CREATE_STUDENT">Create Siswa</option>
-              <option value="UPDATE_STUDENT">Update Siswa</option>
-              <option value="DELETE_STUDENT">Delete Siswa</option>
-              <option value="CREATE_USER">Create User</option>
-              <option value="UPDATE_USER">Update User</option>
-              <option value="DELETE_USER">Delete User</option>
-              <option value="CREATE_SPP_TARIFF">Create Tarif SPP</option>
-              <option value="UPDATE_SPP_TARIFF">Update Tarif SPP</option>
-              <option value="DELETE_SPP_TARIFF">Delete Tarif SPP</option>
-            </select>
+            {/* Action Filter */}
+            <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
+              <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <label htmlFor="activity-logs-action-filter" className="text-[11px] font-medium text-slate-400">
+                Filter Tipe Aksi:
+              </label>
+              <select
+                id="activity-logs-action-filter"
+                value={actionFilter}
+                onChange={(e) => setActionFilter(e.target.value)}
+                className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                <option value="">Semua Aksi</option>
+                <option value="CREATE_TRANSACTION">Create Transaksi</option>
+                <option value="UPDATE_TRANSACTION">Update Transaksi</option>
+                <option value="DELETE_TRANSACTION">Delete Transaksi</option>
+                <option value="CREATE_STUDENT">Create Siswa</option>
+                <option value="UPDATE_STUDENT">Update Siswa</option>
+                <option value="DELETE_STUDENT">Delete Siswa</option>
+                <option value="CREATE_USER">Create User</option>
+                <option value="UPDATE_USER">Update User</option>
+                <option value="DELETE_USER">Delete User</option>
+                <option value="CREATE_SPP_TARIFF">Create Tarif SPP</option>
+                <option value="UPDATE_SPP_TARIFF">Update Tarif SPP</option>
+                <option value="DELETE_SPP_TARIFF">Delete Tarif SPP</option>
+              </select>
+            </div>
           </div>
-        </div>
+        </search>
 
         {/* Audit Log Table */}
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">

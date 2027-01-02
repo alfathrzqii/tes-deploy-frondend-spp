@@ -12,7 +12,6 @@ import {
   ChevronRight,
   FileSpreadsheet,
   AlertCircle,
-  FolderOpen,
   PieChart,
   Grid
 } from "lucide-react";
@@ -183,8 +182,11 @@ export default function ClassRecapPage() {
 
       {/* Alerts */}
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -243,11 +245,14 @@ export default function ClassRecapPage() {
           {/* Period Selection */}
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
             <div className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px] text-slate-400">Hingga Periode:</span>
+              <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <label htmlFor="class-recap-month" className="text-[11px] text-slate-400">
+                Hingga Periode:
+              </label>
             </div>
 
             <select
+              id="class-recap-month"
               value={filterMonth}
               onChange={(e) => setFilterMonth(Number(e.target.value))}
               className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
@@ -259,8 +264,13 @@ export default function ClassRecapPage() {
               ))}
             </select>
 
+            <label htmlFor="class-recap-year" className="visually-hidden">
+              Tahun Rekap
+            </label>
             <input
+              id="class-recap-year"
               type="number"
+              inputMode="numeric"
               min="2000"
               max="9999"
               value={filterYear}
@@ -272,9 +282,12 @@ export default function ClassRecapPage() {
           {/* Unit selection filter */}
           {!isWaliKelas && !isUnitAdmin && (
             <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-              <Filter className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px] font-medium text-slate-400">Filter Unit:</span>
+              <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <label htmlFor="class-recap-unit" className="text-[11px] font-medium text-slate-400">
+                Filter Unit:
+              </label>
               <select
+                id="class-recap-unit"
                 value={filterUnitId}
                 onChange={(e) => setFilterUnitId(e.target.value)}
                 className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"

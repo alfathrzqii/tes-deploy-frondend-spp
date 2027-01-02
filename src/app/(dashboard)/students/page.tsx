@@ -25,7 +25,7 @@ import {
   type StudentQueryParams,
 } from "@/services/studentService";
 
-import { SCHOOL_UNITS, ALL_PRESET_CLASSES, getClassesByUnitId } from "@/lib/classConstants";
+import { SCHOOL_UNITS, getClassesByUnitId } from "@/lib/classConstants";
 
 export default function StudentsPage() {
   const { user } = useAuthStore();
@@ -511,7 +511,6 @@ export default function StudentsPage() {
         let name = findVal(["namasiswa", "namalengkap", "nama", "studentname", "siswa"], ["ortu", "wali", "parent", "ibu", "ayah"]);
 
         const className = findVal(["kelas", "classname", "class", "rombel", "rombongan"]);
-        const tempatLahir = findVal(["tempatlahir", "tempattanggallahir"]);
         const tanggalLahir = findVal(["tanggallahir", "birthdate"]);
         const parentName = findVal(["namaorangtua", "namaortu", "parentname", "wali", "orangtua", "ibu", "ayah", "namawali"]);
         const rawPhone = findVal(["hportu", "parentphone", "nohp", "notelp", "nowa", "whatsapp", "wa", "telp", "phone", "hp", "kontak", "telepon", "handphone"]);
@@ -895,15 +894,21 @@ export default function StudentsPage() {
 
       {/* Alerts */}
       {successMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400 animate-fade-in">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400 animate-fade-in"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -952,9 +957,14 @@ export default function StudentsPage() {
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           {/* Search Bar */}
           <div className="relative w-full md:max-w-md">
-            <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-500" />
+            <label htmlFor="students-filter-search" className="visually-hidden">
+              Cari siswa berdasarkan NIS atau Nama
+            </label>
+            <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-500" aria-hidden="true" />
             <input
-              type="text"
+              id="students-filter-search"
+              type="search"
+              enterKeyHint="search"
               placeholder="Cari siswa berdasarkan NIS atau Nama..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -966,9 +976,12 @@ export default function StudentsPage() {
             {/* School Unit filter (Hidden for Wali Kelas who is locked to their unit) */}
             {!isUnitAdmin && !isWaliKelas && (
               <div className="flex items-center gap-2">
-                <Filter className="w-3.5 h-3.5 text-slate-500" />
-                <span className="text-[11px] font-medium text-slate-400">Unit:</span>
+                <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                <label htmlFor="students-filter-unit" className="text-[11px] font-medium text-slate-400">
+                  Unit:
+                </label>
                 <select
+                  id="students-filter-unit"
                   value={filterUnitId}
                   onChange={(e) => setFilterUnitId(e.target.value)}
                   className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
@@ -986,11 +999,15 @@ export default function StudentsPage() {
             {/* Class filter (Hidden for Wali Kelas who is locked to their class) */}
             {!isWaliKelas && (
               <div className="flex items-center gap-2">
-                <Filter className={`w-3.5 h-3.5 ${!effectiveUnitId ? "text-slate-700" : "text-slate-500"}`} />
-                <span className={`text-[11px] font-medium ${!effectiveUnitId ? "text-slate-600" : "text-slate-400"}`}>
+                <Filter className={`w-3.5 h-3.5 ${!effectiveUnitId ? "text-slate-700" : "text-slate-500"}`} aria-hidden="true" />
+                <label
+                  htmlFor="students-filter-class"
+                  className={`text-[11px] font-medium ${!effectiveUnitId ? "text-slate-600" : "text-slate-400"}`}
+                >
                   Kelas:
-                </span>
+                </label>
                 <select
+                  id="students-filter-class"
                   value={filterClass}
                   onChange={(e) => setFilterClass(e.target.value)}
                   disabled={!effectiveUnitId}
@@ -1016,9 +1033,12 @@ export default function StudentsPage() {
 
             {/* Discount filter */}
             <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px] font-medium text-slate-400">Diskon:</span>
+              <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <label htmlFor="students-filter-discount" className="text-[11px] font-medium text-slate-400">
+                Diskon:
+              </label>
               <select
+                id="students-filter-discount"
                 value={filterDiscount}
                 onChange={(e) => setFilterDiscount(e.target.value)}
                 className="bg-slate-950 border border-slate-800 text-slate-350 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"

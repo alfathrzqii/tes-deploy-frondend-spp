@@ -271,57 +271,73 @@ export default function UsersPage() {
 
         {/* Alerts */}
         {successMsg && (
-          <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400 animate-fade-in">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div
+            role="status"
+            className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-lg text-xs text-emerald-400 animate-fade-in"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {error && (
-          <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="flex items-center gap-2 bg-red-950/40 border border-red-500/30 p-3 rounded-lg text-xs text-red-400 animate-fade-in"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Filters and search area */}
-        <div className="bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
-          {/* Search Bar Form */}
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
-            <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
-            <input
-              type="text"
-              placeholder="Cari akun berdasarkan nama, no hp, atau email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
-            >
-              Cari
-            </button>
-          </form>
+        <search className="block bg-slate-900/40 border border-slate-800/80 p-4 rounded-xl backdrop-blur-md">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            {/* Search Bar Form */}
+            <form onSubmit={handleSearchSubmit} className="relative w-full md:max-w-md">
+              <label htmlFor="users-search-input" className="visually-hidden">
+                Cari akun pengguna
+              </label>
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" aria-hidden="true" />
+              <input
+                id="users-search-input"
+                type="search"
+                enterKeyHint="search"
+                placeholder="Cari akun berdasarkan nama, no hp, atau email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-white pl-10 pr-20 py-2 rounded-lg text-xs placeholder:text-slate-650 focus:outline-none focus:border-indigo-500 transition-colors"
+              />
+              <button
+                type="submit"
+                className="absolute right-1.5 top-1.5 px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-md text-[10px] font-semibold border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
+              >
+                Cari
+              </button>
+            </form>
 
-          {/* Role Filter */}
-          <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] font-medium text-slate-400">Filter Peran:</span>
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
-            >
-              <option value="all">Semua Peran</option>
-              {ROLES.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
+            {/* Role Filter */}
+            <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
+              <Filter className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <label htmlFor="users-role-filter" className="text-[11px] font-medium text-slate-400">
+                Filter Peran:
+              </label>
+              <select
+                id="users-role-filter"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="bg-slate-950 border border-slate-800 text-slate-300 px-3 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-indigo-500 transition-colors"
+              >
+                <option value="all">Semua Peran</option>
+                {ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
+        </search>
 
         {/* Users Table */}
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
