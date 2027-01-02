@@ -1,6 +1,6 @@
 # SPP-Frontend - Project Guidelines
 
-Dokumen ini adalah panduan resmi arsitektur, standar penulisan kode, alur kerja, dan deployment untuk developer serta AI coding assistants (Antigravity, Codex, Copilot, dsb.) di repository **SPP Frontend**.
+Dokumen ini adalah panduan resmi arsitektur, standar penulisan kode, pengujian, dan deployment untuk developer serta AI coding assistants (Antigravity, Codex, Copilot, dsb.) di repository **SPP Frontend**.
 
 Setiap kontributor atau AI agent yang memodifikasi, merefaktor, atau menambahkan fitur baru di repository ini **WAJIB** membaca dan mematuhi seluruh aturan di dokumen ini tanpa terkecuali.
 
@@ -10,73 +10,91 @@ Setiap kontributor atau AI agent yang memodifikasi, merefaktor, atau menambahkan
 
 ### A. Tentang Proyek
 
-**SPP-Frontend** adalah antarmuka web (Single Page Application) sistem manajemen keuangan dan pembayaran SPP sekolah Al-Uswah (KB, RA, SD). Frontend ini menyediakan antarmuka bagi berbagai peran (Super Admin, Unit Admin, Wali Kelas, dan Orang Tua/Wali Siswa) untuk mengelola data siswa, tarif SPP, tagihan bulanan/tahunan, transaksi pembayaran, rekapitulasi kelas, serta log aktivitas.
+**SPP-Frontend (SIKUAT)** adalah antarmuka web (Single Page Application) sistem manajemen keuangan dan pembayaran SPP Yayasan Al-Uswah Delanggu, Klaten (**KB, RA, SD, TPA**). Aplikasi ini melayani empat peran (`SUPER_ADMIN`, `UNIT_ADMIN`, `WALI_KELAS`, `PARENT`) serta halaman publik pengecekan tagihan (`/cek-tagihan`).
 
 ### B. Tech Stack Utama
 
-- **Runtime & Bundler:** Node.js & [Vite 5](https://vitejs.dev/).
+- **Runtime & Bundler:** Node.js `>=22.12.0` & [Vite 8](https://vitejs.dev/) (`@vitejs/plugin-react` v6).
 - **Library Inti:** [React 19](https://react.dev/) & [TypeScript](https://www.typescriptlang.org/) (Strict Mode).
-- **Routing:** [React Router DOM v6](https://reactrouter.com/) (Client-side Routing).
+- **Routing:** [React Router DOM v6](https://reactrouter.com/) dengan route-level code splitting (`React.lazy` + `<Suspense>`).
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) & PostCSS.
-- **State Management:** [Zustand](https://zustand-demo.pmnd.rs/) (Auth Store & Session).
-- **HTTP Client:** [Axios](https://axios-http.com/) (dengan credentials & response interceptor).
-- **Icons & UI Utilities:** [Lucide React](https://lucide.dev/) & [SheetJS (xlsx)](https://sheetjs.com/).
+- **State Management:** [Zustand 5](https://zustand-demo.pmnd.rs/) (Auth Store & Session).
+- **HTTP Client:** [Axios](https://axios-http.com/) (credentials, silent single-flight refresh token, dan error `requestId` attachment).
+- **Icons & Data Utilities:** [Lucide React](https://lucide.dev/), [`read-excel-file`](https://www.npmjs.com/package/read-excel-file) (import Excel siswa), dan CSV exporter bawaan (`src/lib/csvExporter.ts`).
+- **Linting, Testing & CI:** ESLint 9 (`typescript-eslint` + `eslint-plugin-react-hooks`), Vitest 5, dan GitHub Actions CI.
 
 ### C. Lingkungan Eksekusi & Target Deployment
 
-1. **Status Saat Ini (Fase Transisi): Vercel**
-   - Frontend saat ini di-deploy di platform **Vercel**.
-   - Routing dikonfigurasi melalui [`vercel.json`](./vercel.json) dengan aturan *rewrite* semua path ke `/index.html` agar SPA routing berjalan normal.
+1. **Status Saat Ini: Vercel**
+   - Frontend di-deploy otomatis di **Vercel** dari branch `main` GitHub.
+   - Routing SPA dikonfigurasi melalui [`vercel.json`](./vercel.json) dengan *rewrite* semua path ke `/index.html`.
 2. **Target Mendatang: Virtual Private Server (VPS)**
-   - Dalam waktu dekat, deployment frontend akan **dipindahkan sepenuhnya ke VPS** bersama dengan backend.
-   - Hasil build statis dihasilkan via `npm run build` ke folder `dist/`.
-   - Di VPS, folder `dist/` akan disajikan oleh web server performa tinggi seperti **Nginx** (atau Caddy), dengan fallback `try_files $uri $uri/ /index.html;`.
-   - **Mandat Agent:** Seluruh kode harus *production-ready*, bebas dari URL hardcoded (`localhost` atau link pihak ketiga tertentu), dan hanya mengandalkan environment variable `VITE_API_URL` atau relative path `/api` yang diproxy oleh web server.
+   - Rencana jangka menengah: frontend akan dipindahkan ke VPS bersama backend.
+   - Hasil build statis dihasilkan via `npm run build` ke folder `dist/` dan akan disajikan oleh **Nginx** (dengan HTTPS/TLS dan fallback `try_files $uri $uri/ /index.html;`).
+   - **Mandat Agent:** Seluruh kode harus *production-ready*, bebas dari URL hardcoded (`localhost` atau domain pihak ketiga tertentu), dan hanya mengandalkan environment variable `VITE_API_URL` atau relative path `/api` yang diproxy oleh web server.
 
 ---
 
 ## 2. Arsitektur Frontend & Struktur Direktori
 
-Meskipun struktur folder halaman berada di dalam `src/app/`, **proyek ini BUKAN Next.js**, melainkan **SPA berbasis React 19 + Vite** dengan router terpusat di `src/App.tsx`.
+Meskipun struktur folder halaman berada di dalam `src/app/`, **proyek ini BUKAN Next.js**, melainkan **SPA berbasis React 19 + Vite 8** dengan router terpusat di `src/App.tsx`.
 
-### Struktur Folder `src/`:
+### Struktur Folder Proyek:
 
 ```text
-src/
-├── app/                        # Komponen Halaman & Layout Dashboard
-│   ├── (dashboard)/            # Route dashboard terlindungi (Protected Routes)
-│   │   ├── layout.tsx          # Layout wrapper: Sidebar, Header, Breadcrumbs
-│   │   ├── dashboard/          # Halaman ringkasan statistik
-│   │   ├── students/           # Manajemen data siswa
-│   │   ├── payments/           # Entri & riwayat pembayaran SPP
-│   │   ├── invoices/           # Daftar & generate tagihan
-│   │   ├── unpaid/             # Rekap tunggakan siswa
-│   │   ├── class-recap/        # Rekapitulasi pembayaran per kelas
-│   │   ├── spp-tariffs/        # Konfigurasi nominal tarif SPP
-│   │   ├── categories/         # Kategori pos pembayaran
-│   │   ├── transactions/       # Log transaksi keuangan
-│   │   ├── users/              # Manajemen akun pengguna & hak akses
-│   │   └── activity-logs/      # Audit trail & log aktivitas user
-│   ├── login/                  # Halaman Login
-│   ├── cek-tagihan/            # Halaman publik pengecekan tagihan siswa
-│   ├── globals.css             # Konfigurasi Tailwind v4 & global theme styles
-│   └── favicon.ico             # Aset icon
-│
-├── components/                 # Komponen Reusable Global
-│   ├── RouteGuard.tsx          # Proteksi autentikasi & autorisasi role
-│   └── ThemeToggle.tsx         # Toggle dark / light mode
-│
-├── lib/                        # Helper, Konfigurasi & Library Utilitas
-│   ├── api.ts                  # Axios client terpusat (withCredentials: true)
-│   ├── classConstants.ts       # Konstanta jenjang, kelas, dan unit sekolah
-│   └── receiptPrinter.ts       # Generator cetak struk/kuitansi pembayaran
-│
-├── store/                      # Global State Management (Zustand)
-│   └── useAuthStore.ts         # State sesi login, user role, fetchMe, logout
-│
-├── App.tsx                     # Definisi Seluruh Route (React Router DOM)
-├── main.tsx                    # Entrypoint React DOM Mounting
-└── index.html                  # Root HTML template
+frontend/
+├── index.html                      # Root HTML template (Vite entrypoint)
+├── public/                         # Aset statis publik
+├── src/
+│   ├── app/                        # Komponen Halaman & Layout Dashboard
+│   │   ├── (dashboard)/            # Route dashboard terlindungi (Protected Routes)
+│   │   │   ├── layout.tsx          # Layout wrapper: Sidebar, Header, Forced Password Gate
+│   │   │   ├── dashboard/          # Halaman ringkasan statistik
+│   │   │   ├── students/           # Manajemen data siswa (+ import Excel)
+│   │   │   ├── payments/           # Entri pembayaran & cetak kuitansi/nota
+│   │   │   ├── invoices/           # Daftar & pengelolaan tagihan
+│   │   │   ├── unpaid/             # Rekap tunggakan siswa
+│   │   │   ├── class-recap/        # Rekapitulasi pembayaran per kelas
+│   │   │   ├── spp-tariffs/        # Konfigurasi nominal tarif (SPP, Fullday, PPDB, Ekskul)
+│   │   │   ├── categories/         # Kategori pos buku kas
+│   │   │   ├── transactions/       # Buku kas & riwayat transaksi (date pagination)
+│   │   │   ├── users/              # Manajemen akun pengguna & reset password
+│   │   │   └── activity-logs/      # Audit trail & log aktivitas user
+│   │   ├── login/                  # Halaman Login
+│   │   ├── cek-tagihan/            # Halaman publik pengecekan tagihan siswa
+│   │   └── globals.css             # Konfigurasi Tailwind v4 & global theme styles
+│   │
+│   ├── components/                 # Komponen Reusable Global
+│   │   ├── ErrorBoundary.tsx       # Global React Error Boundary (membungkus <App /> di main.tsx)
+│   │   ├── RouteGuard.tsx          # Proteksi autentikasi & autorisasi role
+│   │   ├── ChangePasswordModal.tsx # Modal ganti password (self-service & forced reset)
+│   │   ├── ResetPasswordModal.tsx  # Modal admin reset password (copy & WhatsApp)
+│   │   ├── PaymentMethodModal.tsx  # Modal pemilihan metode pembayaran & transfer manual
+│   │   ├── LocalQrCode.tsx         # Generator tampilan QR lokal
+│   │   ├── ThemeToggle.tsx         # Toggle dark / light mode
+│   │   ├── payments/               # Modal nota & pilihan kuitansi pembayaran
+│   │   └── students/               # Modal import data siswa dari Excel
+│   │
+│   ├── services/                   # Wrapper layanan API domain (paymentService, studentService)
+│   ├── lib/                        # Helper, Konfigurasi, Utilitas & Unit Tests (*.test.ts)
+│   │   ├── api.ts                  # Axios client terpusat (refresh single-flight & 5xx Ref ID)
+│   │   ├── classConstants.ts       # Konstanta jenjang, kelas, dan unit sekolah (KB, RA, SD, TPA)
+│   │   ├── csvExporter.ts          # Utilitas ekspor data tabel ke CSV
+│   │   ├── datePagination.ts       # Helper paginasi berbasis rentang tanggal (harian/mingguan/bulanan)
+│   │   ├── formatters.ts           # Formatter mata uang, tanggal, dsb.
+│   │   ├── paymentConfig.ts        # Pembacaan konfigurasi env payment/bank/WhatsApp
+│   │   ├── qrCodeGenerator.ts      # Helper generator QR code
+│   │   └── receiptPrinter.ts       # Generator cetak struk/kuitansi pembayaran
+│   │
+│   ├── store/                      # Global State Management (Zustand)
+│   │   └── useAuthStore.ts         # State sesi login, user role, mustChangePassword, fetchMe, logout
+│   │
+│   ├── App.tsx                     # Definisi seluruh route (React.lazy + Suspense + RouteGuard)
+│   └── main.tsx                    # Entrypoint React DOM Mounting (+ <ErrorBoundary />)
+├── eslint.config.mjs               # Konfigurasi ESLint 9 + typescript-eslint + react-hooks
+├── vite.config.ts                  # Konfigurasi Vite 8 & API Proxy (/api -> :3003)
+├── vitest.config.ts                # Konfigurasi Vitest 5
+└── vercel.json                     # Rewrite SPA untuk deployment Vercel
 ```
 
 ---
@@ -84,12 +102,12 @@ src/
 ## 3. Aturan & Standar Pengkodean Frontend (Golden Rules)
 
 ### A. Larangan Penggunaan Konvensi Next.js
-- **DILARANG mengimpor package Next.js** (seperti `next/navigation`, `next/router`, `next/link`, `next/image`, `next/font`, atau server actions).
+- **DILARANG mengimpor package Next.js** (`next/navigation`, `next/router`, `next/link`, `next/image`, `next/font`, atau server actions).
 - Untuk navigasi, **WAJIB** menggunakan `react-router-dom` (`useNavigate`, `useLocation`, `<Link>`, `<Navigate>`).
-- Untuk image/aset statis, gunakan tag `<img>` standar atau impor file gambar langsung via modul Vite (`import logo from '@/assets/logo.png'`).
+- Untuk aset gambar, gunakan `<img>` standar atau impor aset via Vite.
 
 ### B. Komunikasi API & Axios Client (`src/lib/api.ts`)
-- **DILARANG memanggil `fetch()` atau membuat instance `axios.create()` baru** di dalam komponen halaman.
+- **DILARANG memanggil `fetch()` atau membuat instance `axios.create()` baru** di dalam komponen halaman atau service.
 - **WAJIB** mengimpor dan menggunakan instance `api` dari `@/lib/api`:
   ```typescript
   import { api } from "@/lib/api";
@@ -97,66 +115,62 @@ src/
   // BENAR
   const { data } = await api.get("/students");
   ```
-- Instance `api` telah dikonfigurasi dengan:
-  - `baseURL`: `import.meta.env.VITE_API_URL || "/api"`
-  - `withCredentials: true` (mengirimkan HttpOnly cookies sesi JWT otomatis).
-- Penanganan error: Selalu bungkus request API dengan `try-catch` yang memadai dan tampilkan feedback user (alert/toast/pesan error ramah).
+- Instance `api` sudah dikonfigurasi dengan:
+  - `baseURL`: `import.meta.env.VITE_API_URL || "/api"` dan `withCredentials: true` (HttpOnly cookies).
+  - **Single-flight silent refresh** otomatis saat menerima `401` (`POST /auth/refresh` melalui client internal khusus agar bebas infinite loop), dan redirect aman ke `/login?redirect=...` bila sesi benar-benar berakhir.
+  - Otomatis menyematkan `(Ref: <requestId>)` dari header `X-Request-Id` pada pesan error `5xx` agar pelacakan log backend mudah.
+- Selalu bungkus request API dengan `try-catch` yang memadai dan tampilkan pesan error yang jelas kepada pengguna.
 
-### C. Autentikasi, Role & Route Guarding
+### C. Autentikasi, Role, Forced Password Change & Error Boundary
 - State autentikasi dikelola oleh **Zustand** di [`src/store/useAuthStore.ts`](./src/store/useAuthStore.ts).
-- Rute-rute dashboard dilindungi oleh [`RouteGuard`](./src/components/RouteGuard.tsx):
-  - Memverifikasi apakah user sudah login melalui `fetchMe()` ke backend.
-  - Memeriksa batasan `allowedRoles` (`SUPER_ADMIN`, `UNIT_ADMIN`, `WALI_KELAS`, `PARENT`).
-  - Bila session habis / 401, redirect ke `/login` dengan parameter query `redirect`.
+- Rute dashboard dilindungi [`RouteGuard`](./src/components/RouteGuard.tsx) sesuai `allowedRoles` (`SUPER_ADMIN`, `UNIT_ADMIN`, `WALI_KELAS`, `PARENT`).
+- Pengguna dengan flag `mustChangePassword: true` (misal setelah admin reset password) wajib dipaksa mengganti password melalui `ChangePasswordModal` di `DashboardLayout` sebelum mengakses fitur lain.
+- Aplikasi dibungkus `<ErrorBoundary />` di `src/main.tsx` untuk mencegah layar putih saat terjadi runtime error.
 
-### D. Styling & UI Design System
-- Gunakan utility classes dari **Tailwind CSS v4**.
-- Pastikan desain antarmuka responsif (mobile & desktop) dan mendukung dark mode melalui kelas `dark:` yang kompatibel dengan [`ThemeToggle.tsx`](./src/components/ThemeToggle.tsx).
-- Komponen harus memiliki feedback visual yang jelas: skeleton loading / spinner saat fetch data, dan state kosong (empty state) jika data tabel nihil.
+### D. Performa, Routing & Pola UX Tabel
+- **Route-level Code Splitting:** Semua halaman di `src/App.tsx` **wajib** dimuat menggunakan `React.lazy()` di dalam `<Suspense>` agar ukuran core bundle tetap kecil.
+- **Filter Manual & Paginasi Tanggal:** Untuk halaman daftar data berat (siswa, invoice, tunggakan, rekap kelas, buku kas), perubahan filter tidak langsung memicu request otomatis — gunakan tombol **Terapkan Filter**. Khusus buku kas / riwayat transaksi, gunakan paginasi berbasis tanggal (`src/lib/datePagination.ts`).
+- **Styling & Feedback Visual:** Gunakan Tailwind CSS v4, pastikan responsif (mobile & desktop), dukung dark mode (`dark:`), dan sediakan state loading serta empty state.
 
 ---
 
-## 4. TypeScript, Build & Environment Standards
+## 4. TypeScript, Linting, Testing & Environment Standards
 
 1. **Path Alias (`@/`)**
    - Selalu gunakan alias `@/` untuk import internal yang mengarah ke `src/`:
      ```typescript
-     import { api } from "@/lib/api";             // BENAR
-     import { useAuthStore } from "@/store/useAuthStore"; // BENAR
+     import { api } from "@/lib/api";
+     import { useAuthStore } from "@/store/useAuthStore";
      ```
 
 2. **Environment Variables Vite**
-   - Semua environment variable di frontend **WAJIB diawali dengan prefix `VITE_`**:
-     ```typescript
-     const apiUrl = import.meta.env.VITE_API_URL;
-     ```
-   - **DILARANG KERAS** memanggil `process.env.*` di kode client.
-   - Jangan pernah menuliskan URL backend secara hardcoded di dalam komponen.
+   - Semua environment variable di frontend **WAJIB diawali prefix `VITE_`** (`import.meta.env.VITE_*`).
+   - **DILARANG KERAS** memanggil `process.env.*` di kode client atau menulis URL backend hardcoded.
 
-3. **Verifikasi Build Wajib**
-   - Sebelum tugas dianggap selesai, jalankan build check:
+3. **Verifikasi Wajib (Sebelum Commit / Open PR)**
+   - Jalankan ketiga pemeriksaan berikut dan pastikan seluruhnya menghasilkan **Exit Code 0**:
      ```bash
-     npm run build
+     npm run lint && npm run build && npm test
      ```
-   - Script ini menjalankan `tsc && vite build`. **Wajib menghasilkan Exit Code 0**.
+   - `npm run lint` menjalankan `tsc --noEmit && eslint .` (ESLint 9 + `typescript-eslint` + `eslint-plugin-react-hooks`).
 
 ---
 
 ## 5. Strategi Deployment & Migrasi ke VPS
 
-Saat memodifikasi atau menambah fitur, perhatikan kesiapan migrasi dari Vercel ke VPS:
-
-### A. Vercel (Sekarang)
+### A. Vercel (Saat Ini)
 - Konfigurasi rewrite SPA diatur di [`vercel.json`](./vercel.json).
 - Build command: `npm run build`, output: `dist`.
 
-### B. VPS Target (Mendatang)
-- Di server VPS, build frontend akan disajikan langsung sebagai static files menggunakan **Nginx**.
-- Konfigurasi Nginx di VPS yang perlu didukung:
+### B. VPS Target (Mendatang — Nginx + TLS)
+- Build statis di `dist/` akan disajikan oleh **Nginx** dengan HTTPS/TLS (mis. Certbot / Let's Encrypt) dan reverse proxy ke backend Express di port `3003`.
+- **Wajib meneruskan header proxy** (`X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`) karena backend mengaktifkan `app.set("trust proxy", 1)` untuk rate limiter, audit IP, dan cookie `Secure`:
   ```nginx
   server {
-      listen 80;
+      listen 443 ssl http2;
       server_name spp.domainanda.sch.id;
+
+      # ssl_certificate & ssl_certificate_key dikelola Certbot / Let's Encrypt
       root /var/www/spp-frontend/dist;
       index index.html;
 
@@ -172,34 +186,29 @@ Saat memodifikasi atau menambah fitur, perhatikan kesiapan migrasi dari Vercel k
           proxy_set_header Upgrade $http_upgrade;
           proxy_set_header Connection 'upgrade';
           proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
           proxy_cache_bypass $http_upgrade;
       }
   }
   ```
-- **Kunci Penting:** Kode frontend tidak boleh berasumsi bahwa backend selalu berada di domain terpisah atau Render. Dengan menggunakan `/api` sebagai default fallback di `src/lib/api.ts`, frontend siap bekerja mulus dengan reverse proxy Nginx di VPS.
+- Dengan default fallback `/api` di `src/lib/api.ts`, frontend siap berpindah dari Vercel ke Nginx reverse proxy tanpa mengubah kode aplikasi.
 
 ---
 
-## 6. Git Deployment Workflow
+## 6. Alur Kerja Git & Pull Request
 
-Setiap kali ada perubahan kode yang perlu di-push:
-
-- **Perubahan Frontend (`spp-frontend`)**:
-  - Remote: `origin` (`https://github.com/alfathrzqii/tes-deploy-frondend-spp`)
-  - Branch: `main`
-- **Perubahan Backend (`spp-backend`)**:
-  - Remote: `origin` (`https://github.com/alfathrzqii/spp-backend-render.git`)
-  - Branch: `main`
+- Remote repository frontend: `origin` (`https://github.com/alfathrzqii/tes-deploy-frondend-spp`).
+- **Dilarang bekerja atau push langsung ke `main`.** Buat branch baru per topik dari `main`, pecah perubahan menjadi commit kecil dengan **conventional commit message**, pastikan `npm run lint && npm run build && npm test` lolos, lalu kirim melalui Pull Request agar diverifikasi GitHub Actions CI.
+- Untuk koordinasi lintas repo (`backend/` dan `frontend/`), ikuti aturan pada `AGENTS.md` di root workspace.
 
 ---
 
-## 7. Pengelolaan Berkas Sementara & Dokumentasi Lokal (`temp/`)
+## 7. Pengelolaan Berkas Sementara (`temp/`)
 
-Jika user meminta dokumentasi, penjelasan, visualisasi data, analisis, atau output dalam bentuk file Markdown (`.md`) / HTML (`.html`):
-
-- **Seluruh berkas tersebut wajib ditulis ke dalam folder `temp/`** (contoh: `temp/penjelasan-arsitektur.md`, `temp/report.html`).
-- Folder `temp/` ini juga digunakan untuk segala keperluan pengembangan lokal (scratchpad, log pengujian, dump sementara).
-- **Folder `temp/` telah diabaikan oleh Git (`.gitignore`)**, sehingga berkas di dalamnya tidak akan mengotori riwayat commit repository.
+- Jika user meminta membuat berkas catatan, analisis, atau output sementara di dalam repo, simpan ke dalam folder `temp/` (mis. `temp/report.md`).
+- Folder `temp/` sudah diabaikan oleh Git (`.gitignore`). Jangan melakukan `git add -f` pada folder ini.
 
 ---
 
@@ -207,10 +216,9 @@ Jika user meminta dokumentasi, penjelasan, visualisasi data, analisis, atau outp
 
 Sebelum menyelesaikan task di repositori ini, wajib memeriksa checklist berikut:
 
-- [ ] Apakah `npm run build` sukses (exit code 0 tanpa error TypeScript/Vite)?
+- [ ] Apakah `npm run lint`, `npm run build`, dan `npm test` semuanya sukses (exit code 0)?
 - [ ] Apakah ada impor package Next.js (`next/*`) yang tidak sengaja masuk? (Harus **0 hasil**).
-- [ ] Apakah seluruh request HTTP menggunakan instance `api` dari `@/lib/api`? (Bebas dari hardcoded URL `http://localhost`).
-- [ ] Apakah routing didaftarkan dengan benar di `src/App.tsx`?
-- [ ] Apakah halaman dashboard baru sudah terproteksi oleh `RouteGuard` atau berada di dalam `DashboardLayout`?
-- [ ] Apakah berkas penjelasan/dokumentasi/log sementara sudah ditempatkan di folder `temp/`?
+- [ ] Apakah seluruh request HTTP menggunakan instance `api` dari `@/lib/api` (bebas dari hardcoded URL)?
+- [ ] Apakah halaman baru didaftarkan menggunakan `React.lazy()` di `src/App.tsx` dan dilindungi `RouteGuard` bila bersifat privat?
+- [ ] Apakah perubahan dikerjakan di branch baru (bukan `main`) dengan commit atomik?
 - [ ] Apakah konfigurasi tetap kompatibel untuk Vercel saat ini dan siap untuk Nginx VPS mendatang?
