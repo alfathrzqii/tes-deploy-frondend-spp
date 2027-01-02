@@ -4,8 +4,18 @@
 @custom-variant light (&:where(html:not(.dark), html:not(.dark) *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  --background: light-dark(#f8fafc, #020617);
+  --foreground: light-dark(#0f172a, #f8fafc);
 }
 
 @theme {
@@ -51,56 +61,34 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: var(--font-sans);
 }
 
-/* Default state: Light mode colors for slate override */
-html:not(.dark) {
-  --color-slate-50: #0f172a;
-  --color-slate-100: #0f172a; /* Darker headings */
-  --color-slate-200: #1e293b; /* Darker subtitles */
-  --color-slate-300: #334155; /* Darker text */
-  --color-slate-350: #3f4e63;
-  --color-slate-400: #475569; /* Darker secondary labels */
-  --color-slate-450: #55647a;
-  --color-slate-500: #64748b; /* Darker muted text */
-  --color-slate-550: #475569;
-  --color-slate-600: #94a3b8;
-  --color-slate-650: #64748b;
-  --color-slate-700: #cbd5e1;
-  --color-slate-750: #cbd5e1;
-  --color-slate-800: #cbd5e1; /* Darker border color for clear lines */
-  --color-slate-850: #e2e8f0; /* Lighter border line */
-  --color-slate-900: #ffffff;
-  --color-slate-950: #f8fafc;
-  
-  --background: #f8fafc;
-  --foreground: #0f172a;
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
 }
 
-/* Dark mode colors for slate override */
-html.dark {
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-350: #b0becf;
-  --color-slate-400: #94a3b8;
-  --color-slate-450: #7c8ba1;
-  --color-slate-500: #64748b;
-  --color-slate-550: #55647a;
-  --color-slate-600: #475569;
-  --color-slate-650: #3d4b5f;
-  --color-slate-700: #334155;
-  --color-slate-750: #283447;
-  --color-slate-800: #1e293b;
-  --color-slate-850: #131e35;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #020617;
-  
-  --background: #020617;
-  --foreground: #f8fafc;
+/* Adaptive slate scale powered by color-scheme + light-dark() (Baseline Widely available) */
+:root {
+  --color-slate-50: light-dark(#0f172a, #f8fafc);
+  --color-slate-100: light-dark(#0f172a, #f1f5f9);
+  --color-slate-200: light-dark(#1e293b, #e2e8f0);
+  --color-slate-300: light-dark(#334155, #cbd5e1);
+  --color-slate-350: light-dark(#3f4e63, #b0becf);
+  --color-slate-400: light-dark(#475569, #94a3b8);
+  --color-slate-450: light-dark(#55647a, #7c8ba1);
+  --color-slate-500: light-dark(#64748b, #64748b);
+  --color-slate-550: light-dark(#475569, #55647a);
+  --color-slate-600: light-dark(#94a3b8, #475569);
+  --color-slate-650: light-dark(#64748b, #3d4b5f);
+  --color-slate-700: light-dark(#cbd5e1, #334155);
+  --color-slate-750: light-dark(#cbd5e1, #283447);
+  --color-slate-800: light-dark(#cbd5e1, #1e293b);
+  --color-slate-850: light-dark(#e2e8f0, #131e35);
+  --color-slate-900: light-dark(#ffffff, #0f172a);
+  --color-slate-950: light-dark(#f8fafc, #020617);
 }
 
 /* Dynamic contrast rule for text-white on light backgrounds */
@@ -118,6 +106,7 @@ html:not(.dark) .bg-emerald-500 .text-white,
 html:not(.dark) .bg-emerald-600 .text-white,
 html:not(.dark) .bg-red-500 .text-white,
 html:not(.dark) .bg-amber-500 .text-white,
+html:not(.dark) .bg-amber-600 .text-white,
 html:not(.dark) .bg-violet-600 .text-white,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-tr .text-white,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-r .text-white,
@@ -125,6 +114,7 @@ html:not(.dark) .bg-indigo-600 *,
 html:not(.dark) .bg-indigo-650 *,
 html:not(.dark) .bg-indigo-500 *,
 html:not(.dark) .bg-emerald-500 *,
+html:not(.dark) .bg-emerald-600 *,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-tr *,
 html:not(.dark) [class*="from-indigo-"].bg-gradient-to-r * {
   color: #ffffff !important;
@@ -155,6 +145,129 @@ html:not(.dark) .text-rose-400 {
 
 html:not(.dark) .text-amber-400 {
   color: #d97706 !important; /* amber-600 */
+}
+
+/* Accessible keyboard focus indicator (Baseline Widely available :focus-visible) */
+:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+/* Post-interaction native form validation cues (Baseline Widely available :user-invalid) */
+:where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]):user-invalid {
+  border-color: #f43f5e;
+}
+
+/* Visually hidden utility (keeps content in the accessibility tree; reveals on focus for skip links) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native <dialog> modal base & scroll-chaining containment */
+dialog.sikuat-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: visible;
+}
+
+dialog.sikuat-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sikuat-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native <progress> custom cross-browser styling (separate vendor rules per spec) */
+progress.sikuat-progress {
+  appearance: none;
+  border: 0 solid;
+  border-radius: 9999px;
+  overflow: clip;
+  background: var(--progress-track, var(--color-slate-950));
+}
+
+progress.sikuat-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.sikuat-progress::-webkit-progress-value {
+  background: var(--progress-fill, linear-gradient(to right, #10b981, #6366f1));
+  border-radius: 9999px;
+}
+
+progress.sikuat-progress::-moz-progress-bar {
+  background: var(--progress-fill, linear-gradient(to right, #10b981, #6366f1));
+  border-radius: 9999px;
+}
+
+/* Subtle entry animations (opt-in only when user has no reduced-motion preference) */
+@keyframes sikuat-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sikuat-scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-in,
+  .animate-fadeIn {
+    animation: sikuat-fade-in 0.18s ease-out both;
+  }
+
+  .animate-scale-up,
+  .animate-scaleUp {
+    animation: sikuat-scale-up 0.18s ease-out both;
+  }
+
+  .animate-slideIn {
+    animation: sikuat-fade-in 0.2s ease-out both;
+  }
+
+  progress.sikuat-progress::-webkit-progress-value {
+    transition: inline-size 0.35s ease;
+  }
+}
+
+/* Respect prefers-reduced-motion for decorative pulse/ping and slow down loading spinners */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+
+  .animate-spin {
+    animation-duration: 6s !important;
+  }
 }
 
 /* Print Styles for Official Indonesian Paper Kwitansi */
@@ -201,5 +314,3 @@ html:not(.dark) .text-amber-400 {
     border-bottom: 3px double #000000 !important;
   }
 }
-
-

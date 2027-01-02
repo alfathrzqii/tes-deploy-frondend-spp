@@ -130,7 +130,8 @@ frontend/
 ### D. Performa, Routing & Pola UX Tabel
 - **Route-level Code Splitting:** Semua halaman di `src/App.tsx` **wajib** dimuat menggunakan `React.lazy()` di dalam `<Suspense>` agar ukuran core bundle tetap kecil.
 - **Filter Manual & Paginasi Tanggal:** Untuk halaman daftar data berat (siswa, invoice, tunggakan, rekap kelas, buku kas), perubahan filter tidak langsung memicu request otomatis — gunakan tombol **Terapkan Filter**. Khusus buku kas / riwayat transaksi, gunakan paginasi berbasis tanggal (`src/lib/datePagination.ts`).
-- **Styling & Feedback Visual:** Gunakan Tailwind CSS v4, pastikan responsif (mobile & desktop), dukung dark mode (`dark:`), dan sediakan state loading serta empty state.
+- **Styling & Feedback Visual:** Gunakan Tailwind CSS v4, pastikan responsif (mobile & desktop), dukung dark mode (`dark:` + `<meta name="color-scheme">` + `light-dark()`), dan sediakan state loading serta empty state.
+- **Browser Support Policy:** Target default adalah **Baseline Widely available** (fitur *Widely available* dipakai langsung tanpa polyfill; fitur *Newly available* atau *Limited availability* hanya boleh digunakan sebagai progressive enhancement ringan atau dengan fallback eksplisit tanpa menambah dependensi polyfill berat).
 
 ---
 
