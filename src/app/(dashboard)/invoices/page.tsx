@@ -291,7 +291,7 @@ export default function InvoicesPage() {
       setModalStudentInvoices(fetchedInvs.length > 0 ? fetchedInvs : [inv]);
       
       const targetKey = `${inv.invoiceType}-${inv.month}-${inv.year}`;
-      let keys: string[] = [targetKey];
+      const keys: string[] = [targetKey];
       for (const item of fetchedInvs) {
         const k = `${item.invoiceType}-${item.month}-${item.year}`;
         if (!keys.includes(k) && keys.length < 4) {

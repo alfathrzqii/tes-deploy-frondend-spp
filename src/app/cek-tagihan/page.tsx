@@ -156,7 +156,7 @@ export default function CekTagihanPage() {
         ];
       case "bni_va":
       case "bri_va":
-      case "cimb_niaga_va":
+      case "cimb_niaga_va": {
         const bankName = method.split("_")[0].toUpperCase();
         return [
           `Salin nomor Virtual Account ${bankName} yang tertera di layar.`,
@@ -165,6 +165,7 @@ export default function CekTagihanPage() {
           `Masukkan nomor Virtual Account ${bankName} yang telah disalin.`,
           `Periksa nominal tagihan yang muncul, lalu masukkan PIN bank Anda untuk konfirmasi.`
         ];
+      }
       case "tf_manual":
         return [
           "Lakukan transfer manual ke rekening Bank Syariah Indonesia (BSI) Yayasan Al-Uswah.",
