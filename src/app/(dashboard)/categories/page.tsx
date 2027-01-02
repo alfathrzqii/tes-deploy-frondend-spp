@@ -200,9 +200,14 @@ export default function CategoriesPage() {
 
       {/* Main Categories Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="categories-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
               Memuat data kategori keuangan...
             </div>
           ) : categories.length === 0 ? (
@@ -211,12 +216,15 @@ export default function CategoriesPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="categories-table-caption" className="visually-hidden">
+                Daftar kategori keuangan sekolah
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">Nama Kategori</th>
-                  <th className="px-6 py-4">Tipe Transaksi</th>
-                  <th className="px-6 py-4">Unit Sekolah</th>
-                  <th className="px-6 py-4 text-right">Aksi</th>
+                  <th scope="col" className="px-6 py-4">Nama Kategori</th>
+                  <th scope="col" className="px-6 py-4">Tipe Transaksi</th>
+                  <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                  <th scope="col" className="px-6 py-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -250,19 +258,23 @@ export default function CategoriesPage() {
                       {canModify(category) ? (
                         <div className="inline-flex gap-2">
                           <button
+                            type="button"
                             onClick={() => openEditModal(category)}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            aria-label={`Edit kategori ${category.name}`}
                             title="Edit Kategori"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(category.id)}
                             disabled={deletingId !== null}
-                            className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors disabled:opacity-40"
+                            className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer disabled:opacity-40"
+                            aria-label={`Hapus kategori ${category.name}`}
                             title="Hapus Kategori"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       ) : (

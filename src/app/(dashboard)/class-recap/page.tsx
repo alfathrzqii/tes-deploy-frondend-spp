@@ -342,9 +342,14 @@ export default function ClassRecapPage() {
 
       {/* Main Class Recap Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="class-recap-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
               Memproses rekapitulasi kelas...
             </div>
           ) : recapData.length === 0 ? (
@@ -353,15 +358,18 @@ export default function ClassRecapPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="class-recap-table-caption" className="visually-hidden">
+                Rekapitulasi tunggakan SPP per kelas
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">Unit Sekolah</th>
-                  <th className="px-6 py-4">Nama Kelas</th>
-                  <th className="px-6 py-4">Total Siswa</th>
-                  <th className="px-6 py-4">Siswa Menunggak</th>
-                  <th className="px-6 py-4">Bulan Bolong (Total)</th>
-                  <th className="px-6 py-4">Total Tunggakan (IDR)</th>
-                  <th className="px-6 py-4 text-right">Aksi</th>
+                  <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                  <th scope="col" className="px-6 py-4">Nama Kelas</th>
+                  <th scope="col" className="px-6 py-4">Total Siswa</th>
+                  <th scope="col" className="px-6 py-4">Siswa Menunggak</th>
+                  <th scope="col" className="px-6 py-4">Bulan Bolong (Total)</th>
+                  <th scope="col" className="px-6 py-4">Total Tunggakan (IDR)</th>
+                  <th scope="col" className="px-6 py-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-[11px] text-slate-350">
@@ -389,12 +397,13 @@ export default function ClassRecapPage() {
                             {row.unpaidStudentsCount} siswa ({Math.round(unpaidRatio)}%)
                           </span>
                           {row.unpaidStudentsCount > 0 && (
-                            <div className="w-24 h-1 bg-slate-950 rounded overflow-hidden">
-                              <div 
-                                className="h-full bg-rose-500 rounded" 
-                                style={{ width: `${unpaidRatio}%` }}
-                              />
-                            </div>
+                            <progress
+                              value={Math.round(unpaidRatio)}
+                              max={100}
+                              aria-label={`Rasio siswa menunggak Kelas ${row.className}: ${Math.round(unpaidRatio)}%`}
+                              style={{ "--progress-fill": "#f43f5e" } as React.CSSProperties}
+                              className="sikuat-progress w-24 h-1.5"
+                            />
                           )}
                         </div>
                       </td>

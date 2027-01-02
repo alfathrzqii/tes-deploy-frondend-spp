@@ -341,9 +341,14 @@ export default function UsersPage() {
 
         {/* Users Table */}
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="users-table-caption"
+            className="overflow-x-auto"
+          >
             {loading ? (
-              <div className="p-12 text-center text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
                 Memuat data pengguna...
               </div>
             ) : users.length === 0 ? (
@@ -352,14 +357,17 @@ export default function UsersPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="users-table-caption" className="visually-hidden">
+                  Daftar akun pengguna SIKUAT
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Nama Lengkap</th>
-                    <th className="px-6 py-4">No. HP (ID Login)</th>
-                    <th className="px-6 py-4">Alamat Email</th>
-                    <th className="px-6 py-4">Peran (Role)</th>
-                    <th className="px-6 py-4">Unit Otoritas / Kelas</th>
-                    <th className="px-6 py-4 text-right">Aksi</th>
+                    <th scope="col" className="px-6 py-4">Nama Lengkap</th>
+                    <th scope="col" className="px-6 py-4">No. HP (ID Login)</th>
+                    <th scope="col" className="px-6 py-4">Alamat Email</th>
+                    <th scope="col" className="px-6 py-4">Peran (Role)</th>
+                    <th scope="col" className="px-6 py-4">Unit Otoritas / Kelas</th>
+                    <th scope="col" className="px-6 py-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-slate-350">
@@ -411,28 +419,34 @@ export default function UsersPage() {
                       <td className="px-6 py-4 text-right">
                         <div className="inline-flex gap-2">
                           <button
+                            type="button"
                             onClick={() => openEditModal(item)}
                             className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            aria-label={`Edit profil akun ${item.name}`}
                             title="Edit Profil Akun"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           {item.id !== currentUser?.id && (
                             <button
+                              type="button"
                               onClick={() => setResetTargetUser(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/30 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              aria-label={`Reset kata sandi ${item.name}`}
                               title="Reset Password (Wajib Ganti Saat Login)"
                             >
-                              <KeyRound className="w-3.5 h-3.5" />
+                              <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                           {item.id !== currentUser?.id && (
                             <button
+                              type="button"
                               onClick={() => handleDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                              aria-label={`Hapus akun ${item.name}`}
                               title="Hapus Akun"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                         </div>

@@ -594,9 +594,14 @@ export default function InvoicesPage() {
 
       {/* Invoice List Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="invoices-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
               Memuat data tagihan...
             </div>
           ) : invoices.length === 0 ? (
@@ -605,16 +610,19 @@ export default function InvoicesPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="invoices-table-caption" className="visually-hidden">
+                Daftar tagihan dan invoice siswa
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">Siswa / NIS</th>
-                  <th className="px-6 py-4">Kelas & Unit</th>
-                  <th className="px-6 py-4">Jenis Tagihan</th>
-                  <th className="px-6 py-4">Periode</th>
-                  <th className="px-6 py-4 text-right">Nominal Tagihan</th>
-                  <th className="px-6 py-4 text-center">Bayar Via</th>
-                  <th className="px-6 py-4 text-center">Status</th>
-                  <th className="px-6 py-4 text-center">Aksi Administrasi</th>
+                  <th scope="col" className="px-6 py-4">Siswa / NIS</th>
+                  <th scope="col" className="px-6 py-4">Kelas & Unit</th>
+                  <th scope="col" className="px-6 py-4">Jenis Tagihan</th>
+                  <th scope="col" className="px-6 py-4">Periode</th>
+                  <th scope="col" className="px-6 py-4 text-right">Nominal Tagihan</th>
+                  <th scope="col" className="px-6 py-4 text-center">Bayar Via</th>
+                  <th scope="col" className="px-6 py-4 text-center">Status</th>
+                  <th scope="col" className="px-6 py-4 text-center">Aksi Administrasi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-slate-350">
@@ -740,18 +748,22 @@ export default function InvoicesPage() {
             </span>
             <div className="inline-flex gap-2">
               <button
+                type="button"
+                aria-label="Halaman sebelumnya"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
                 className="p-1.5 bg-slate-850 hover:bg-slate-800 text-slate-350 rounded-lg disabled:opacity-40 transition-colors cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
+                aria-label="Halaman berikutnya"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
                 className="p-1.5 bg-slate-850 hover:bg-slate-800 text-slate-350 rounded-lg disabled:opacity-40 transition-colors cursor-pointer"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>

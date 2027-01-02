@@ -199,9 +199,14 @@ export default function ActivityLogsPage() {
 
         {/* Audit Log Table */}
         <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="activity-logs-table-caption"
+            className="overflow-x-auto"
+          >
             {loading && logs.length === 0 ? (
-              <div className="p-12 text-center text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
                 Memuat data log aktivitas...
               </div>
             ) : logs.length === 0 ? (
@@ -210,13 +215,16 @@ export default function ActivityLogsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="activity-logs-table-caption" className="visually-hidden">
+                  Riwayat log aktivitas audit sistem
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Waktu</th>
-                    <th className="px-6 py-4">Aktor / Pengguna</th>
-                    <th className="px-6 py-4">Tipe Aksi</th>
-                    <th className="px-6 py-4">Deskripsi Aktivitas</th>
-                    <th className="px-6 py-4">Alamat IP</th>
+                    <th scope="col" className="px-6 py-4">Waktu</th>
+                    <th scope="col" className="px-6 py-4">Aktor / Pengguna</th>
+                    <th scope="col" className="px-6 py-4">Tipe Aksi</th>
+                    <th scope="col" className="px-6 py-4">Deskripsi Aktivitas</th>
+                    <th scope="col" className="px-6 py-4">Alamat IP</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-[11px] text-slate-350">

@@ -578,7 +578,14 @@ export default function DashboardPage() {
                   {incomeBreakdown.length === 0 ? (
                     <div className="absolute inset-0 rounded-full border-4 border-slate-800/60 animate-pulse"></div>
                   ) : (
-                    <svg className="w-full h-full" viewBox="0 0 128 128">
+                    <svg
+                      role="img"
+                      aria-label={`Diagram rasio sumber pendapatan sekolah: ${incomeBreakdown
+                        .map((i) => `${i.name} ${i.percentage}%`)
+                        .join(", ")}`}
+                      className="w-full h-full"
+                      viewBox="0 0 128 128"
+                    >
                       {/* Base Background Circle */}
                       <circle
                         cx="64"
@@ -942,12 +949,12 @@ export default function DashboardPage() {
                           <span>Total Tagihan: <b>{formatRupiah(devTotal)}</b></span>
                         </div>
 
-                        <div className="h-2 w-full bg-slate-950 border border-slate-900 rounded-full overflow-hidden">
-                          <div 
-                            className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 rounded-full transition-all duration-500"
-                            style={{ width: `${devPercentage}%` }}
-                          />
-                        </div>
+                        <progress
+                          value={devPercentage}
+                          max={100}
+                          aria-label={`Progres cicilan uang pengembangan ${child.name}: ${devPercentage}%`}
+                          className="sikuat-progress h-2 w-full border border-slate-900"
+                        />
 
                         <div className="flex justify-between text-[9px] font-bold text-slate-500">
                           <span>Persentase: {devPercentage}%</span>

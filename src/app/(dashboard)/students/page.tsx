@@ -913,12 +913,36 @@ export default function StudentsPage() {
         </div>
       )}
 
-      {/* Navigation Tabs */}
+      {/* Navigation Tabs (WAI-ARIA tablist) */}
       {!isWaliKelas && (
-        <div className="flex border-b border-slate-800 gap-6 text-xs font-semibold">
+        <div
+          role="tablist"
+          aria-label="Filter status pendaftaran siswa"
+          onKeyDown={(e) => {
+            const order: Array<"active" | "ppdb" | "canceled"> = ["active", "ppdb", "canceled"];
+            const idx = order.indexOf(activeTab);
+            let nextIdx = idx;
+            if (e.key === "ArrowRight") nextIdx = (idx + 1) % order.length;
+            else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + order.length) % order.length;
+            else if (e.key === "Home") nextIdx = 0;
+            else if (e.key === "End") nextIdx = order.length - 1;
+            else return;
+
+            e.preventDefault();
+            const nextTab = order[nextIdx];
+            setActiveTab(nextTab);
+            document.getElementById(`students-tab-${nextTab}`)?.focus();
+          }}
+          className="flex border-b border-slate-800 gap-6 text-xs font-semibold overflow-x-auto whitespace-nowrap"
+        >
           <button
+            id="students-tab-active"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "active"}
+            tabIndex={activeTab === "active" ? 0 : -1}
             onClick={() => setActiveTab("active")}
-            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer shrink-0 ${
               activeTab === "active"
                 ? "border-indigo-500 text-indigo-400 font-bold"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -927,8 +951,13 @@ export default function StudentsPage() {
             Siswa Aktif
           </button>
           <button
+            id="students-tab-ppdb"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "ppdb"}
+            tabIndex={activeTab === "ppdb" ? 0 : -1}
             onClick={() => setActiveTab("ppdb")}
-            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer shrink-0 ${
               activeTab === "ppdb"
                 ? "border-indigo-500 text-indigo-400 font-bold"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -937,8 +966,13 @@ export default function StudentsPage() {
             Calon Siswa (PPDB)
           </button>
           <button
+            id="students-tab-canceled"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "canceled"}
+            tabIndex={activeTab === "canceled" ? 0 : -1}
             onClick={() => setActiveTab("canceled")}
-            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer ${
+            className={`pb-2.5 px-1 border-b-2 transition-all cursor-pointer shrink-0 ${
               activeTab === "canceled"
                 ? "border-indigo-500 text-indigo-400 font-bold"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -1089,10 +1123,19 @@ export default function StudentsPage() {
       </form>
 
       {/* Main Students Table */}
-      <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-        <div className="overflow-x-auto">
+      <div
+        role={!isWaliKelas ? "tabpanel" : undefined}
+        aria-labelledby={!isWaliKelas ? `students-tab-${activeTab}` : undefined}
+        className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+      >
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="students-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
               Memuat data siswa...
             </div>
           ) : students.length === 0 ? (
@@ -1101,14 +1144,17 @@ export default function StudentsPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="students-table-caption" className="visually-hidden">
+                Daftar data siswa sekolah
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">NIS (Student Number)</th>
-                  <th className="px-6 py-4">Nama Siswa</th>
-                  <th className="px-6 py-4">Unit / Kelas / Status</th>
-                  <th className="px-6 py-4">Detail Potongan (Diskon)</th>
-                  <th className="px-6 py-4">Wali Murid (Parent)</th>
-                  {!isWaliKelas && <th className="px-6 py-4 text-right">Aksi</th>}
+                  <th scope="col" className="px-6 py-4">NIS (Student Number)</th>
+                  <th scope="col" className="px-6 py-4">Nama Siswa</th>
+                  <th scope="col" className="px-6 py-4">Unit / Kelas / Status</th>
+                  <th scope="col" className="px-6 py-4">Detail Potongan (Diskon)</th>
+                  <th scope="col" className="px-6 py-4">Wali Murid (Parent)</th>
+                  {!isWaliKelas && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -1211,34 +1257,42 @@ export default function StudentsPage() {
                         <div className="inline-flex gap-2">
                           {student.status === "ACTIVE" ? (
                             <button
+                              type="button"
                               onClick={() => handleUpdateStatus(student.id, "CANCELED")}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-amber-500/20 text-slate-400 hover:text-amber-400 transition-colors cursor-pointer"
+                              aria-label={`Batalkan pendaftaran ${student.name}`}
                               title="Batalkan Pendaftaran"
                             >
-                              <X className="w-3.5 h-3.5" />
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           ) : (
                             <button
+                              type="button"
                               onClick={() => handleUpdateStatus(student.id, "ACTIVE")}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                              aria-label={`Aktifkan kembali ${student.name}`}
                               title="Aktifkan Kembali"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           )}
                           <button
+                            type="button"
                             onClick={() => openEditModal(student)}
                             className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                            aria-label={`Edit siswa ${student.name}`}
                             title="Edit Siswa"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(student.id)}
                             className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                            aria-label={`Hapus siswa ${student.name}`}
                             title="Hapus Siswa"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </td>

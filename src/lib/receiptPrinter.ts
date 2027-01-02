@@ -15,6 +15,27 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * Renders a complete HTML document into a new print window using DOMParser + replaceChildren()
+ * instead of deprecated `document.write()` or inline `<script>` tags.
+ */
+function openHtmlPrintWindow(htmlDocument: string): void {
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) return;
+  printWindow.opener = null;
+
+  const parsed = new DOMParser().parseFromString(htmlDocument, "text/html");
+  const importedRoot = printWindow.document.importNode(parsed.documentElement, true);
+  printWindow.document.replaceChildren(importedRoot);
+
+  printWindow.focus();
+  printWindow.requestAnimationFrame(() => {
+    printWindow.requestAnimationFrame(() => {
+      printWindow.print();
+    });
+  });
+}
+
 export interface A4ReceiptSlotItem {
   receiptNo: string;
   dateStr: string;
@@ -35,10 +56,6 @@ export function printA4FourSlotReceipt(
   documentTitle: string,
   items: A4ReceiptSlotItem[]
 ): void {
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) return;
-  printWindow.opener = null;
-
   const selectedFour = items.slice(0, 4);
   const slotsHtml = Array.from({ length: 4 })
     .map((_, slotIdx) => {
@@ -134,12 +151,12 @@ export function printA4FourSlotReceipt(
     })
     .join("");
 
-  printWindow.document.write(`
-    <html>
+  openHtmlPrintWindow(`<!DOCTYPE html>
+    <html lang="id">
       <head>
+        <meta charset="UTF-8" />
         <title>${escapeHtml(documentTitle)}</title>
         <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;850&display=swap');
           @page { size: A4 portrait; margin: 3mm; }
           * { box-sizing: border-box; }
           html, body {
@@ -147,7 +164,7 @@ export function printA4FourSlotReceipt(
             margin: 0;
             padding: 0;
             overflow: hidden;
-            font-family: 'Inter', sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             color: #0f172a;
             background: #fff;
             -webkit-print-color-adjust: exact;
@@ -318,15 +335,9 @@ export function printA4FourSlotReceipt(
         <div class="a4-grid">
           ${slotsHtml}
         </div>
-        <script>
-          window.onload = function() {
-            window.print();
-          }
-        </script>
       </body>
     </html>
   `);
-  printWindow.document.close();
 }
 
 export interface SingleReceiptParams {
@@ -354,11 +365,10 @@ export interface BatchReceiptParams {
 }
 
 const COMMON_PRINT_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
   @page { size: A4 portrait; margin: 12mm; }
   * { box-sizing: border-box; }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: #0f172a;
     background: #fff;
     padding: 0;
@@ -579,11 +589,7 @@ const COMMON_PRINT_CSS = `
   }
 `;
 
-export function printOfficialReceipt(params: SingleReceiptParams): void {
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) return;
-  printWindow.opener = null;
-
+export function buildOfficialReceiptHtml(params: SingleReceiptParams): string {
   const dateNow = params.dateStr || new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -603,8 +609,7 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
   const safePaymentFor = escapeHtml(params.paymentFor);
   const safePaymentMethod = escapeHtml(params.paymentMethod);
 
-  printWindow.document.write(`
-    <!DOCTYPE html>
+  return `<!DOCTYPE html>
     <html lang="id">
       <head>
         <meta charset="UTF-8" />
@@ -688,23 +693,15 @@ export function printOfficialReceipt(params: SingleReceiptParams): void {
             </div>
           </div>
         </div>
-
-        <script>
-          window.onload = function() {
-            window.print();
-          };
-        </script>
       </body>
-    </html>
-  `);
-  printWindow.document.close();
+    </html>`;
+}
+
+export function printOfficialReceipt(params: SingleReceiptParams): void {
+  openHtmlPrintWindow(buildOfficialReceiptHtml(params));
 }
 
 export function printBatchReceipt(params: BatchReceiptParams): void {
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) return;
-  printWindow.opener = null;
-
   const dateNow = params.dateStr || new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -735,8 +732,7 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
     )
     .join("");
 
-  printWindow.document.write(`
-    <!DOCTYPE html>
+  openHtmlPrintWindow(`<!DOCTYPE html>
     <html lang="id">
       <head>
         <meta charset="UTF-8" />
@@ -834,14 +830,7 @@ export function printBatchReceipt(params: BatchReceiptParams): void {
             </div>
           </div>
         </div>
-
-        <script>
-          window.onload = function() {
-            window.print();
-          };
-        </script>
       </body>
     </html>
   `);
-  printWindow.document.close();
 }

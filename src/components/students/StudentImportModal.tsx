@@ -141,16 +141,24 @@ export default function StudentImportModal({
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 Preview Data ({parsedRows.length} baris siap diimport):
               </p>
-              <div className="text-[10px] text-slate-400 max-h-48 overflow-y-auto border border-slate-900 rounded p-2.5 bg-slate-950/40">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-labelledby="student-import-preview-caption"
+                className="text-[10px] text-slate-400 max-h-48 overflow-y-auto border border-slate-900 rounded p-2.5 bg-slate-950/40"
+              >
                 <table className="w-full text-left">
+                  <caption id="student-import-preview-caption" className="visually-hidden">
+                    Pratinjau data siswa yang akan diimpor
+                  </caption>
                   <thead>
                     <tr className="border-b border-slate-800 text-slate-500">
-                      <th className="pb-1 font-semibold">Nama Siswa</th>
-                      <th className="pb-1 font-semibold">NIS</th>
-                      <th className="pb-1 font-semibold">Kelas</th>
-                      <th className="pb-1 font-semibold">Nama Wali</th>
-                      <th className="pb-1 font-semibold">No HP</th>
-                      <th className="pb-1 font-semibold">Diskon (Rp)</th>
+                      <th scope="col" className="pb-1 font-semibold">Nama Siswa</th>
+                      <th scope="col" className="pb-1 font-semibold">NIS</th>
+                      <th scope="col" className="pb-1 font-semibold">Kelas</th>
+                      <th scope="col" className="pb-1 font-semibold">Nama Wali</th>
+                      <th scope="col" className="pb-1 font-semibold">No HP</th>
+                      <th scope="col" className="pb-1 font-semibold">Diskon (Rp)</th>
                     </tr>
                   </thead>
                   <tbody>

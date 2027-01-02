@@ -913,9 +913,14 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="transactions-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
               Memuat data jurnal kas ({activePeriodHeading.title})...
             </div>
           ) : filteredTransactions.length === 0 ? (
@@ -931,17 +936,20 @@ export default function TransactionsPage() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="transactions-table-caption" className="visually-hidden">
+                Jurnal buku kas periode {activePeriodHeading.title}
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">Tanggal</th>
-                  <th className="px-6 py-4">Jenis</th>
-                  <th className="px-6 py-4">Kategori</th>
-                  <th className="px-6 py-4">Metode</th>
-                  <th className="px-6 py-4">Nominal</th>
-                  <th className="px-6 py-4">Keterangan</th>
-                  <th className="px-6 py-4">Unit Sekolah</th>
-                  <th className="px-6 py-4">Dicatat Oleh</th>
-                  {isSuperAdmin && <th className="px-6 py-4 text-center">Aksi</th>}
+                  <th scope="col" className="px-6 py-4">Tanggal</th>
+                  <th scope="col" className="px-6 py-4">Jenis</th>
+                  <th scope="col" className="px-6 py-4">Kategori</th>
+                  <th scope="col" className="px-6 py-4">Metode</th>
+                  <th scope="col" className="px-6 py-4">Nominal</th>
+                  <th scope="col" className="px-6 py-4">Keterangan</th>
+                  <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                  <th scope="col" className="px-6 py-4">Dicatat Oleh</th>
+                  {isSuperAdmin && <th scope="col" className="px-6 py-4 text-center">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -1009,20 +1017,24 @@ export default function TransactionsPage() {
                         ) : (
                           <div className="flex items-center justify-center gap-2">
                             <button
+                              type="button"
                               onClick={() => openEditModal(tr)}
                               disabled={deletingId === tr.id}
                               className="p-1.5 bg-slate-850 hover:bg-slate-750 text-indigo-400 hover:text-indigo-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer disabled:opacity-40"
+                              aria-label={`Edit transaksi ${tr.category?.name || tr.id}`}
                               title="Edit Transaksi"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDelete(tr.id)}
                               disabled={deletingId !== null}
                               className="p-1.5 bg-slate-850 hover:bg-slate-750 text-rose-400 hover:text-rose-300 rounded border border-slate-800 hover:border-slate-700 transition-colors cursor-pointer disabled:opacity-40"
+                              aria-label={`Hapus transaksi ${tr.category?.name || tr.id}`}
                               title="Hapus Transaksi"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         )}

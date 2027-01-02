@@ -1,3 +1,4 @@
+import type React from "react";
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { api } from "@/lib/api";
@@ -624,78 +625,124 @@ export default function SppTariffsPage() {
         )}
       </div>
 
-      {/* Tabs System */}
-      <div className="flex border-b border-slate-800/80 gap-6">
+      {/* Tabs System (WAI-ARIA tablist with keyboard navigation) */}
+      <div
+        role="tablist"
+        aria-label="Kategori tarif sekolah"
+        onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => {
+          const order: Array<"spp" | "extra" | "sd-extra" | "fullday"> = [
+            "spp",
+            "extra",
+            "sd-extra",
+            "fullday",
+          ];
+          const currentIdx = order.indexOf(activeTab);
+          let nextIdx = currentIdx;
+          if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % order.length;
+          else if (e.key === "ArrowLeft") nextIdx = (currentIdx - 1 + order.length) % order.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = order.length - 1;
+          else return;
+
+          e.preventDefault();
+          const nextTab = order[nextIdx];
+          setActiveTab(nextTab);
+          setError(null);
+          setSuccessMsg(null);
+          document.getElementById(`tariffs-tab-${nextTab}`)?.focus();
+        }}
+        className="flex border-b border-slate-800/80 gap-6 overflow-x-auto whitespace-nowrap"
+      >
         <button
+          id="tariffs-tab-spp"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "spp"}
+          tabIndex={activeTab === "spp" ? 0 : -1}
           onClick={() => {
             setActiveTab("spp");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "spp"
               ? "text-indigo-400"
               : "text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Settings className="w-3.5 h-3.5" />
+          <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           Tarif Utama (SPP & Uang Gedung)
           {activeTab === "spp" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
           )}
         </button>
         <button
+          id="tariffs-tab-extra"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "extra"}
+          tabIndex={activeTab === "extra" ? 0 : -1}
           onClick={() => {
             setActiveTab("extra");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "extra"
               ? "text-indigo-400"
               : "text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Layers className="w-3.5 h-3.5" />
+          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
           Tarif Ekstra & Peralatan (KB & RA)
           {activeTab === "extra" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
           )}
         </button>
         <button
+          id="tariffs-tab-sd-extra"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "sd-extra"}
+          tabIndex={activeTab === "sd-extra" ? 0 : -1}
           onClick={() => {
             setActiveTab("sd-extra");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "sd-extra"
               ? "text-indigo-400"
               : "text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           Eskul SD (Opsional)
           {activeTab === "sd-extra" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
           )}
         </button>
         <button
+          id="tariffs-tab-fullday"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "fullday"}
+          tabIndex={activeTab === "fullday" ? 0 : -1}
           onClick={() => {
             setActiveTab("fullday");
             setError(null);
             setSuccessMsg(null);
           }}
-          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
+          className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === "fullday"
               ? "text-indigo-400"
               : "text-slate-400 hover:text-slate-200"
           }`}
         >
-          <DollarSign className="w-3.5 h-3.5" />
+          <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
           Fullday (KB & RA)
           {activeTab === "fullday" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500 rounded-full"></div>
+            <span className="absolute bottom-0 left-0 right-0 border-b-2 border-indigo-500" aria-hidden="true"></span>
           )}
         </button>
       </div>
@@ -723,10 +770,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 1: Main SPP Tariffs */}
       {activeTab === "spp" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-spp"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="spp-tariffs-table-caption"
+            className="overflow-x-auto"
+          >
             {loading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data tarif dasar SPP...
               </div>
             ) : tariffs.length === 0 ? (
@@ -735,15 +791,18 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="spp-tariffs-table-caption" className="visually-hidden">
+                  Daftar konfigurasi tarif dasar SPP dan uang gedung
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Unit Sekolah</th>
-                    <th className="px-6 py-4">Tahun Angkatan</th>
-                    <th className="px-6 py-4">Tarif Bulanan SPP</th>
-                    <th className="px-6 py-4">Uang Pengembangan</th>
-                    <th className="px-6 py-4">Uang Daftar Ulang</th>
-                    <th className="px-6 py-4">Biaya Seragam</th>
-                    {isSuperAdmin && <th className="px-6 py-4 text-right">Aksi</th>}
+                    <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                    <th scope="col" className="px-6 py-4">Tahun Angkatan</th>
+                    <th scope="col" className="px-6 py-4">Tarif Bulanan SPP</th>
+                    <th scope="col" className="px-6 py-4">Uang Pengembangan</th>
+                    <th scope="col" className="px-6 py-4">Uang Daftar Ulang</th>
+                    <th scope="col" className="px-6 py-4">Biaya Seragam</th>
+                    {isSuperAdmin && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -776,18 +835,22 @@ export default function SppTariffsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openEditModal(tariff)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Tarif"
+                              aria-label={`Edit tarif SPP ${getUnitName(tariff.schoolUnitId)} angkatan ${tariff.enrollmentYear}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDelete(tariff.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Tarif"
+                              aria-label={`Hapus tarif SPP ${getUnitName(tariff.schoolUnitId)} angkatan ${tariff.enrollmentYear}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -803,10 +866,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 2: Extra & Equipment Tariffs */}
       {activeTab === "extra" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-extra"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="extra-tariffs-table-caption"
+            className="overflow-x-auto"
+          >
             {extraLoading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data tarif tambahan...
               </div>
             ) : extraTariffs.length === 0 ? (
@@ -815,22 +887,25 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse text-slate-300">
+                <caption id="extra-tariffs-table-caption" className="visually-hidden">
+                  Daftar konfigurasi tarif ekstra dan peralatan KB serta RA
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800 bg-slate-950/40 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <th className="px-4 py-4" rowSpan={2}>Unit Sekolah</th>
-                    <th className="px-4 py-4" rowSpan={2}>Tahun Angkatan</th>
-                    <th className="px-4 py-4" rowSpan={2}>Tingkatan</th>
-                    <th className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Uang Peralatan (IDR)</th>
-                    <th className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Ekstrakurikuler (IDR)</th>
-                    {isSuperAdmin && <th className="px-4 py-4 text-right" rowSpan={2}>Aksi</th>}
+                    <th scope="col" className="px-4 py-4" rowSpan={2}>Unit Sekolah</th>
+                    <th scope="col" className="px-4 py-4" rowSpan={2}>Tahun Angkatan</th>
+                    <th scope="col" className="px-4 py-4" rowSpan={2}>Tingkatan</th>
+                    <th scope="colgroup" className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Uang Peralatan (IDR)</th>
+                    <th scope="colgroup" className="px-4 py-2 text-center border-b border-slate-800/80" colSpan={3}>Ekstrakurikuler (IDR)</th>
+                    {isSuperAdmin && <th scope="col" className="px-4 py-4 text-right" rowSpan={2}>Aksi</th>}
                   </tr>
                   <tr className="border-b border-slate-800 bg-slate-950/40 text-[9px] font-bold text-slate-400 uppercase tracking-wider text-center">
-                    <th className="px-2 py-2 border-r border-slate-800/40">Baru</th>
-                    <th className="px-2 py-2 border-r border-slate-800/40">Naik</th>
-                    <th className="px-2 py-2">Tinggal</th>
-                    <th className="px-2 py-2 border-l border-r border-slate-800/40">Baru</th>
-                    <th className="px-2 py-2 border-r border-slate-800/40">Naik</th>
-                    <th className="px-2 py-2">Tinggal</th>
+                    <th scope="col" className="px-2 py-2 border-r border-slate-800/40">Baru</th>
+                    <th scope="col" className="px-2 py-2 border-r border-slate-800/40">Naik</th>
+                    <th scope="col" className="px-2 py-2">Tinggal</th>
+                    <th scope="col" className="px-2 py-2 border-l border-r border-slate-800/40">Baru</th>
+                    <th scope="col" className="px-2 py-2 border-r border-slate-800/40">Naik</th>
+                    <th scope="col" className="px-2 py-2">Tinggal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -877,18 +952,22 @@ export default function SppTariffsPage() {
                         <td className="px-4 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openExtraEditModal(t)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Tarif"
+                              aria-label={`Edit tarif ekstra ${getUnitName(t.schoolUnitId)} angkatan ${t.enrollmentYear} tingkat ${t.level}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleExtraDelete(t.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Tarif"
+                              aria-label={`Hapus tarif ekstra ${getUnitName(t.schoolUnitId)} angkatan ${t.enrollmentYear} tingkat ${t.level}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -904,10 +983,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 3: SD Extracurriculars */}
       {activeTab === "sd-extra" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-sd-extra"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="sd-extra-table-caption"
+            className="overflow-x-auto"
+          >
             {sdLoading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data ekskul SD...
               </div>
             ) : sdExtras.length === 0 ? (
@@ -916,11 +1004,14 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="sd-extra-table-caption" className="visually-hidden">
+                  Daftar biaya ekstrakurikuler SD opsional
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Nama Kegiatan Ekstrakurikuler</th>
-                    <th className="px-6 py-4">Biaya Kegiatan (IDR)</th>
-                    {isSuperAdmin && <th className="px-6 py-4 text-right">Aksi</th>}
+                    <th scope="col" className="px-6 py-4">Nama Kegiatan Ekstrakurikuler</th>
+                    <th scope="col" className="px-6 py-4">Biaya Kegiatan (IDR)</th>
+                    {isSuperAdmin && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -940,18 +1031,22 @@ export default function SppTariffsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openSdEditModal(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Ekskul"
+                              aria-label={`Edit ekskul SD ${item.name}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleSdDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Ekskul"
+                              aria-label={`Hapus ekskul SD ${item.name}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -967,10 +1062,19 @@ export default function SppTariffsPage() {
 
       {/* TAB 4: Fullday Tariffs (KB & RA) */}
       {activeTab === "fullday" && (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-          <div className="overflow-x-auto">
+        <div
+          role="tabpanel"
+          aria-labelledby="tariffs-tab-fullday"
+          className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md"
+        >
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="fullday-tariffs-table-caption"
+            className="overflow-x-auto"
+          >
             {fulldayLoading ? (
-              <div className="p-12 text-center text-xs text-slate-500 animate-pulse">
+              <div role="status" className="p-12 text-center text-xs text-slate-500 animate-pulse">
                 Memuat data tarif Fullday...
               </div>
             ) : fulldayTariffs.length === 0 ? (
@@ -979,12 +1083,15 @@ export default function SppTariffsPage() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption id="fullday-tariffs-table-caption" className="visually-hidden">
+                  Daftar konfigurasi tarif Fullday KB dan RA
+                </caption>
                 <thead>
                   <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    <th className="px-6 py-4">Unit Sekolah</th>
-                    <th className="px-6 py-4">Tahun Angkatan</th>
-                    <th className="px-6 py-4">Biaya Fullday Bulanan (IDR)</th>
-                    {isSuperAdmin && <th className="px-6 py-4 text-right">Aksi</th>}
+                    <th scope="col" className="px-6 py-4">Unit Sekolah</th>
+                    <th scope="col" className="px-6 py-4">Tahun Angkatan</th>
+                    <th scope="col" className="px-6 py-4">Biaya Fullday Bulanan (IDR)</th>
+                    {isSuperAdmin && <th scope="col" className="px-6 py-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-xs text-slate-300">
@@ -1008,18 +1115,22 @@ export default function SppTariffsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="inline-flex gap-2">
                             <button
+                              type="button"
                               onClick={() => openFulldayEditModal(item)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
                               title="Edit Tarif"
+                              aria-label={`Edit tarif Fullday ${getUnitName(item.schoolUnitId)} angkatan ${item.enrollmentYear}`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleFulldayDelete(item.id)}
                               className="p-1.5 rounded-lg border border-slate-800 hover:border-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
                               title="Hapus Tarif"
+                              aria-label={`Hapus tarif Fullday ${getUnitName(item.schoolUnitId)} angkatan ${item.enrollmentYear}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>

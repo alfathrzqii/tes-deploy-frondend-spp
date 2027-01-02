@@ -578,9 +578,14 @@ _Sistem Keuangan Sekolah_`;
 
       {/* Main Unpaid Debts Table */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="unpaid-table-caption"
+          className="overflow-x-auto"
+        >
           {loading ? (
-            <div className="p-12 text-center text-slate-500 animate-pulse">
+            <div role="status" className="p-12 text-center text-slate-500 animate-pulse">
               Menganalisis data tunggakan siswa untuk {getInvoiceTypeLabel(appliedFilters.invoiceType)}...
             </div>
           ) : unpaidData.length === 0 ? (
@@ -589,26 +594,29 @@ _Sistem Keuangan Sekolah_`;
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption id="unpaid-table-caption" className="visually-hidden">
+                Daftar tunggakan siswa untuk {getInvoiceTypeLabel(appliedFilters.invoiceType)}
+              </caption>
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/30 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  <th className="px-6 py-4">NIS</th>
-                  <th className="px-6 py-4">Nama Siswa</th>
-                  <th className="px-6 py-4">Unit / Kelas</th>
+                  <th scope="col" className="px-6 py-4">NIS</th>
+                  <th scope="col" className="px-6 py-4">Nama Siswa</th>
+                  <th scope="col" className="px-6 py-4">Unit / Kelas</th>
                   {isAppliedMonthlyType ? (
                     <>
-                      <th className="px-6 py-4">Bulan Menunggak</th>
-                      <th className="px-6 py-4">Total Tunggakan</th>
+                      <th scope="col" className="px-6 py-4">Bulan Menunggak</th>
+                      <th scope="col" className="px-6 py-4">Total Tunggakan</th>
                     </>
                   ) : (
                     <>
-                      <th className="px-6 py-4">Total Biaya</th>
-                      <th className="px-6 py-4">Sudah Terbayar</th>
-                      <th className="px-6 py-4">Sisa Tunggakan</th>
-                      <th className="px-6 py-4">Status</th>
+                      <th scope="col" className="px-6 py-4">Total Biaya</th>
+                      <th scope="col" className="px-6 py-4">Sudah Terbayar</th>
+                      <th scope="col" className="px-6 py-4">Sisa Tunggakan</th>
+                      <th scope="col" className="px-6 py-4">Status</th>
                     </>
                   )}
-                  <th className="px-6 py-4">Wali Murid</th>
-                  <th className="px-6 py-4 text-right">Aksi</th>
+                  <th scope="col" className="px-6 py-4">Wali Murid</th>
+                  <th scope="col" className="px-6 py-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 text-[11px] text-slate-350">
